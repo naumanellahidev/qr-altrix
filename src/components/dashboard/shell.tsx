@@ -38,6 +38,7 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   useServiceWorker();
+  useKeepSessionWhileActive();
 
   return (
     <div className="flex min-h-dvh bg-background [--tabbar-space:calc(88px+env(safe-area-inset-bottom))] lg:[--tabbar-space:0px]">
@@ -109,4 +110,22 @@ export function DashboardShell({
       />
     </div>
   );
+}
+
+/**
+ * While someone is really working (tapping, typing) the session stays alive, at most one light call every 10 minutes;
+ * an app left alone still signs out after the admin's idle time-out (owner, 5 Dec 2026).
+ */
+function useKeepSessionWhileActive() {
+  React.useEffect(() => {
+    let last = Date.now();
+    const onActivity = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 10 * 60_000) return;
+      last = Date.now();
+      void fetch('/api/auth/ping', { cache: 'no-store' }).catch(() => undefined);
+    };
+    const events = ['pointerdown', 'keydown', 'input'] as const;
+    events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, onActivity));
+  }, []);
 }

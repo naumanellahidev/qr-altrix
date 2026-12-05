@@ -308,6 +308,14 @@ export function Builder({
         data?: { id: string; shortLink: string | null };
       };
 
+      if (response.status === 401) {
+        // Signed out (idle time-out): the work is kept on this device, so sign in and come straight back to it.
+        toast.error('You were signed out. Sign in again — your changes are kept and come back here.');
+        window.setTimeout(() => {
+          window.location.assign(`/dashboard/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        }, 1200);
+        return;
+      }
       if (!response.ok || !result.ok || !result.data) {
         if (result.fields) setErrors(result.fields);
         toast.error(result.error ?? 'Could not save the QR code');
