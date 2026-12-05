@@ -1,7 +1,8 @@
 import { ImageResponse } from 'next/og';
 import { renderQr } from '@/lib/qr/render';
 import { DEFAULT_DESIGN } from '@/lib/qr/types';
-import { brandMarkSvg } from '@/lib/brand-mark';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * The social card shown when a link to the site is shared (WhatsApp, Facebook, X,
@@ -13,7 +14,7 @@ export const alt = 'QR ALTRIX – free QR code generator with unlimited dynamic 
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-const MARK = 'data:image/svg+xml;utf8,' + encodeURIComponent(brandMarkSvg());
+const MARK = `data:image/png;base64,${readFileSync(join(process.cwd(), 'public/icon-512.png')).toString('base64')}`;
 
 /**
  * Brand display face for the headline. Fetched at build time as TTF (Google serves TTF

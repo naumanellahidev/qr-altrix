@@ -3,7 +3,7 @@
 // - Dashboard pages: fresh from the internet; the last copy is shown when there is no internet, or when the
 //   internet takes longer than 5 s and a copy exists. Cleared on sign-out (topbar).
 // - Everything else (API, scans, public pages) is not touched.
-const STATIC = 'qra-static-v1';
+const STATIC = 'qra-static-v2';
 const PAGES = 'qra-pages-v1';
 const KEEP = [STATIC, PAGES];
 const SLOW_MS = 5000;
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   const p = url.pathname;
-  if (p.startsWith('/_next/static/') || p === '/icon-192.png' || p === '/icon-512.png' || p === '/icon.svg') {
+  if (p.startsWith('/_next/static/')) { // icons always come fresh, so a new logo reaches the phone
     e.respondWith(
       caches.match(req).then(
         (hit) =>
