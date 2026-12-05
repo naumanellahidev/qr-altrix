@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { env } from '@/lib/env';
 import { getAuthContext } from '@/lib/auth';
-import { AuthForm } from '@/components/auth/auth-form';
+import { AppSignIn } from '@/components/auth/app-sign-in';
 import { Alert } from '@/components/ui/feedback';
 
 export const metadata: Metadata = {
@@ -46,11 +46,7 @@ export default async function LoginPage({
 
       {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <AuthForm
-        mode="login"
-        next={query.next && query.next.startsWith('/') ? query.next : '/dashboard'}
-        googleEnabled={env.google.enabled}
-      />
+      <AppSignIn next={query.next && query.next.startsWith('/') ? query.next : '/dashboard'} googleEnabled={env.google.enabled} />
     </div>
   );
 }

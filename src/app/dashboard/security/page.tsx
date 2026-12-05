@@ -30,7 +30,7 @@ const GROUPS: { id: string; label: string; types: SecurityEventType[] }[] = [
     label: 'Account & password',
     types: [
       'PASSWORD_CHANGED', 'PASSWORD_RESET_REQUESTED', 'PASSWORD_RESET_COMPLETED', 'EMAIL_VERIFIED',
-      'TWO_FACTOR_ENABLED', 'TWO_FACTOR_DISABLED', 'ACCOUNT_DELETED',
+      'TWO_FACTOR_ENABLED', 'TWO_FACTOR_DISABLED', 'PASSKEY_ADDED', 'PASSKEY_REMOVED', 'ACCOUNT_DELETED',
     ],
   },
   {

@@ -21,6 +21,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { signOutHere } from '@/lib/sign-out';
+import { InstallApp } from '@/components/pwa/app-pwa';
 
 export interface TopbarProps {
   user: { name: string | null; email: string; isPlatformAdmin: boolean; emailVerified: boolean };
@@ -56,7 +58,7 @@ export function Topbar({ user, workspace, workspaces, onOpenSidebar }: TopbarPro
   }
 
   async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await signOutHere();
     router.push('/');
     router.refresh();
   }
@@ -142,6 +144,7 @@ export function Topbar({ user, workspace, workspaces, onOpenSidebar }: TopbarPro
             </Link>
           </Button>
 
+          <InstallApp />
           <ThemeToggle />
 
           <DropdownMenu>

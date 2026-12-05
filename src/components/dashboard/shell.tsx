@@ -6,6 +6,9 @@ import { Sidebar } from '@/components/dashboard/sidebar';
 import { Topbar } from '@/components/dashboard/topbar';
 import { Alert } from '@/components/ui/feedback';
 import { ResendVerification } from '@/components/auth/resend-verification';
+import { TabBar, useServiceWorker } from '@/components/pwa/app-pwa';
+import { AppLock } from '@/components/pwa/app-lock';
+import { signOutHere } from '@/lib/sign-out';
 
 export interface DashboardShellProps {
   user: { name: string | null; email: string; isPlatformAdmin: boolean; emailVerified: boolean };
@@ -33,6 +36,7 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  useServiceWorker();
 
   return (
     <div className="flex min-h-dvh bg-background">
@@ -54,7 +58,7 @@ export function DashboardShell({
           onOpenSidebar={() => setSidebarOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:pb-8">
           {maintenanceNote ? (
             <Alert tone="warning" title="Notice from your administrator" className="mb-5">
               {maintenanceNote}
@@ -74,6 +78,13 @@ export function DashboardShell({
           {children}
         </main>
       </div>
+      <TabBar onMenu={() => setSidebarOpen(true)} />
+      <AppLock
+        email={user.email}
+        onSignOut={() => {
+          void signOutHere().then(() => window.location.assign('/login'));
+        }}
+      />
     </div>
   );
 }

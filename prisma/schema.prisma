@@ -136,6 +136,8 @@ enum SecurityEventType {
   ADMIN_ABUSE_ENABLE
   ADMIN_PANEL_ACCESS
   ACCOUNT_LOCKED
+  PASSKEY_ADDED
+  PASSKEY_REMOVED
   ACCOUNT_DELETED
   EXPIRY_POLICY_ENABLED
   EXPIRY_POLICY_DISABLED
@@ -207,6 +209,8 @@ model User {
   uploads         UploadedFile[]
   bulkJobs        BulkJob[]
   abuseReports    AbuseReport[]            @relation("AbuseReporter")
+  passkeys        Passkey[]
+  loginCodes      LoginCode[]
 
   @@index([email])
 }
@@ -268,6 +272,51 @@ model PasswordResetToken {
   id        String    @id @default(cuid())
   userId    String
   tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Fingerprint / face sign-in on one device (WebAuthn passkey, user verification required). Owner, 5 Dec 2026.
+model Passkey {
+  id           String    @id @default(cuid())
+  userId       String
+  credentialId String    @unique
+  publicKey    String
+  counter      Int       @default(0)
+  transports   String?
+  rpId         String
+  deviceName   String
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One WebAuthn challenge, used once, for 5 minutes.
+model WebauthnChallenge {
+  id        String   @id @default(cuid())
+  userId    String?
+  kind      String
+  challenge String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+/// A 6-digit sign-in code sent by email (stored as an HMAC), 10 minutes, 5 tries.
+model LoginCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  attempts  Int       @default(0)
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())

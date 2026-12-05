@@ -1,12 +1,10 @@
 import { NextResponse } from 'next/server';
-import { authenticate, ensureWorkspace, startSession } from '@/lib/auth';
-import { readDraftSessionId } from '@/lib/auth/session';
-import { claimDraft } from '@/lib/drafts';
+import { authenticate } from '@/lib/auth';
+import { finishSignIn, verifySecondFactor } from '@/lib/auth/finish';
 import { logSecurity } from '@/lib/audit';
 import { getSettings } from '@/lib/settings';
 import { rateLimit, rateLimitHeaders } from '@/lib/rate-limit';
 import { loginSchema } from '@/lib/validation';
-import { verifyTotp } from '@/lib/totp';
 import { prisma } from '@/lib/db';
 import { ok, fail, readJson, tooMany, withApi } from '@/lib/api/respond';
 import { ipKey } from '@/lib/api/actor';
@@ -79,15 +77,11 @@ export const POST = withApi(async (request: Request) => {
         { status: 401 },
       );
     }
-    const user = await prisma.user.findUniqueOrThrow({ where: { id: result.user.id } });
-    const valid = user.twoFactorSecret ? verifyTotp(user.twoFactorSecret, code) : false;
-    const recoveryCodes = (user.twoFactorRecovery ?? '').split(',').filter(Boolean);
-    const recoveryMatch = recoveryCodes.includes(code.trim().toUpperCase());
-
-    if (!valid && !recoveryMatch) {
+    const valid = await verifySecondFactor(result.user.id, code);
+    if (!valid) {
       await logSecurity({
         type: 'LOGIN_FAILED',
-        userId: user.id,
+        userId: result.user.id,
         email,
         headers: request.headers,
         meta: { reason: 'bad_2fa_code' },
@@ -96,40 +90,9 @@ export const POST = withApi(async (request: Request) => {
         fields: { code: 'Incorrect code' },
       });
     }
-
-    if (recoveryMatch) {
-      // A recovery code is single-use.
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { twoFactorRecovery: recoveryCodes.filter((value) => value !== code.trim().toUpperCase()).join(',') },
-      });
-    }
   }
 
-  const workspace = result.workspaceId
-    ? { id: result.workspaceId }
-    : await ensureWorkspace(result.user.id);
-
-  await startSession(result.user.id, workspace.id);
-
-  const draftSessionId = await readDraftSessionId();
-  const qrCodeId = await claimDraft({
-    sessionId: draftSessionId,
-    userId: result.user.id,
-    workspaceId: workspace.id,
-    headers: request.headers,
-  });
-
-  await logSecurity({
-    type: 'LOGIN',
-    userId: result.user.id,
-    workspaceId: workspace.id,
-    email,
-    headers: request.headers,
-    meta: { via: 'password', claimedDraft: Boolean(qrCodeId) },
-  });
-
-  return ok({ userId: result.user.id, workspaceId: workspace.id, claimedDraft: Boolean(qrCodeId), qrCodeId });
+  return ok(await finishSignIn(request, result.user, 'password', result.workspaceId));
 });
 
 /** Returns the 2FA requirement as a structured flag the client can act on. */

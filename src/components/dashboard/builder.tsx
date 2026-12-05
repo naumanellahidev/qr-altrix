@@ -30,6 +30,7 @@ import { CopyField } from '@/components/ui/copy-button';
 import { QrCode } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { useKeptWork } from '@/lib/hooks/use-kept-work';
 
 export interface BuilderOption {
   id: string;
@@ -163,6 +164,25 @@ export function Builder({
   const [savedLink, setSavedLink] = React.useState<string | null>(initial?.shortLink ?? null);
   const [moduleCount, setModuleCount] = React.useState(33);
 
+  // Leaving the app (to copy text, etc.) must not lose the code being made: kept on this device until it is saved.
+  // A new code stops being kept once saved (savedId), so a reload never makes a second copy of it.
+  const keepKey = editing ? `edit:${initial?.id}` : savedId ? null : 'new';
+  const kept = {
+    step, type, kind, trackScans, name, content, design, folderId, customDomainId, slug, utm, customParams, smartRules,
+    passwordEnabled, scheduleEnabled, scheduleStart, scheduleEnd, scanLimitEnabled, scanLimitMax,
+  };
+  const { restored: restoredWork, clear: clearKeptWork } = useKeptWork(keepKey, kept, (v) => {
+    setStep(v.step === 'save' ? 'test' : v.step);
+    setType(v.type); setKind(v.kind); setTrackScans(v.trackScans); setName(v.name); setContent(v.content ?? {});
+    setDesign(v.design); setFolderId(v.folderId); setCustomDomainId(v.customDomainId); setSlug(v.slug); setUtm(v.utm ?? {});
+    setCustomParams(v.customParams ?? []); setSmartRules(v.smartRules ?? []); setPasswordEnabled(v.passwordEnabled);
+    setScheduleEnabled(v.scheduleEnabled); setScheduleStart(v.scheduleStart); setScheduleEnd(v.scheduleEnd);
+    setScanLimitEnabled(v.scanLimitEnabled); setScanLimitMax(v.scanLimitMax);
+  });
+  React.useEffect(() => {
+    if (restoredWork) toast.info('Your unsaved QR code was brought back.');
+  }, [restoredWork]);
+
   const def = getTypeDef(type);
 
   // Website, WhatsApp and map codes are links already. Saved as a Website redirect they
@@ -294,6 +314,7 @@ export function Builder({
         return;
       }
 
+      clearKeptWork();
       setSavedId(result.data.id);
       setSavedLink(result.data.shortLink);
       if (tracking) {

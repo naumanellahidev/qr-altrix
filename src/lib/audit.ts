@@ -107,6 +107,8 @@ export const SECURITY_EVENT_LABELS: Record<SecurityEventType, string> = {
   ADMIN_ABUSE_ENABLE: 'Re-enabled by platform admin',
   ADMIN_PANEL_ACCESS: 'Admin panel opened',
   ACCOUNT_LOCKED: 'Account temporarily locked after failed sign-ins',
+  PASSKEY_ADDED: 'Fingerprint sign-in turned on for a device',
+  PASSKEY_REMOVED: 'Fingerprint sign-in removed from a device',
   ACCOUNT_DELETED: 'Account deleted',
   EXPIRY_POLICY_ENABLED: 'Expiry policy switched on',
   EXPIRY_POLICY_DISABLED: 'Expiry policy switched off',

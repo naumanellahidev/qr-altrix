@@ -20,6 +20,7 @@ import { Alert, EmptyState } from '@/components/ui/feedback';
 import { Progress } from '@/components/ui/misc';
 import { SectionHeader } from '@/components/ui/page-header';
 import { toast } from 'sonner';
+import { useKeptWork } from '@/lib/hooks/use-kept-work';
 import { useDateFormat, DATE, DATE_TIME, TIME } from '@/lib/hooks/use-date-format';
 
 interface ValidationField {
@@ -93,6 +94,20 @@ export function BulkWizard({
   const [domainId, setDomainId] = React.useState('none');
   const [busy, setBusy] = React.useState(false);
   const [activeJob, setActiveJob] = React.useState<BulkJobRow | null>(null);
+
+  // Leaving the app mid-way must not lose the file and the column matching (kept until the import starts).
+  const { restored, clear: clearKeptWork } = useKeptWork(
+    step < 5 ? 'bulk' : null,
+    { step, type, rows, headers, fileName, validation, mapping, folderId, templateId, domainId },
+    (v) => {
+      setStep(Math.min(v.step, 4)); setType(v.type); setRows(v.rows ?? []); setHeaders(v.headers ?? []);
+      setFileName(v.fileName ?? ''); setValidation(v.validation ?? null); setMapping(v.mapping ?? {});
+      setFolderId(v.folderId); setTemplateId(v.templateId); setDomainId(v.domainId);
+    },
+  );
+  React.useEffect(() => {
+    if (restored) toast.info('Your unfinished import was brought back.');
+  }, [restored]);
 
   const def = getTypeDef(type);
 
@@ -168,6 +183,7 @@ export function BulkWizard({
         toast.error(payload.error ?? 'Could not start the import');
         return;
       }
+      clearKeptWork();
       setStep(5);
       await pollJob(payload.data.id);
       router.refresh();

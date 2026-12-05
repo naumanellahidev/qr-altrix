@@ -21,6 +21,7 @@ import { ConfirmDialog } from '@/components/ui/confirm';
 import { ColorInput } from '@/components/qr/color-input';
 import { ResendVerification } from '@/components/auth/resend-verification';
 import { TwoFactorSetup } from '@/components/dashboard/two-factor-setup';
+import { FingerprintDevices } from '@/components/dashboard/fingerprint-devices';
 import { bytesToSize } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useDateFormat, DATE, DATE_TIME, TIME } from '@/lib/hooks/use-date-format';
@@ -389,6 +390,8 @@ export function SettingsView({
         </Card>
 
         <TwoFactorSetup enabled={user.twoFactorEnabled} hasPassword={user.hasPassword} />
+
+        <FingerprintDevices />
 
         {developerApiEnabled ? (
           <Card className="p-5">

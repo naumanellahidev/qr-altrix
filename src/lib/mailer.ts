@@ -117,6 +117,19 @@ export function verificationEmail(email: string, token: string): MailMessage {
   };
 }
 
+export function loginCodeEmail(email: string, code: string, minutes: number): MailMessage {
+  return {
+    to: email,
+    subject: `${code} is your ${env.appName} sign-in code`,
+    html: layout({
+      heading: 'Your sign-in code',
+      body: `Type this code in ${escapeHtml(env.appName)} to sign in:<div style="margin:18px 0 4px;text-align:center;background:#EEF2FF;border-radius:14px;padding:18px 10px;font:700 34px ui-monospace,Menlo,Consolas,monospace;letter-spacing:10px;color:#312E81">${code}</div>`,
+      footnote: `It works for ${minutes} minutes. If you did not ask for it, ignore this email: nobody can sign in without the code.`,
+    }),
+    text: `Your ${env.appName} sign-in code: ${code}\n\nIt works for ${minutes} minutes. If you did not ask for it, ignore this email.`,
+  };
+}
+
 export function passwordResetEmail(email: string, token: string): MailMessage {
   const url = `${env.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
   return {
