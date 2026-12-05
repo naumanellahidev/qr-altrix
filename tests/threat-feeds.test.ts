@@ -24,3 +24,13 @@ describe('threat feeds', () => {
     ]);
   });
 });
+
+describe('feed sources', () => {
+  it('URLhaus is used only with an Auth-Key; CSV lines are read', async () => {
+    const { feeds } = await import('@/lib/safety/threats');
+    expect(feeds({}).map((f) => f.source)).toEqual(['openphish']);
+    expect(feeds({ URLHAUS_AUTH_KEY: 'abc123def456' }).map((f) => f.source)).toEqual(['openphish', 'urlhaus']);
+    const csv = '# id,dateadded,url,url_status\n"1","2026-12-05","http://malware.example/x.exe","online","x"';
+    expect(parseFeed(csv)).toEqual([{ kind: 'url', value: 'malware.example/x.exe' }]);
+  });
+});

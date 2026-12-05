@@ -9,10 +9,15 @@ import { logger } from '@/lib/logger';
  * feeds when a code is saved, on every edit, and daily for live codes. The feeds are downloaded to our own database
  * (no per-scan or per-save call to anyone, no cost): URLhaus (abuse.ch, malware URLs) and OpenPhish (phishing URLs).
  */
-export const FEEDS = [
-  { source: 'urlhaus', url: 'https://urlhaus.abuse.ch/downloads/text_online/' },
-  { source: 'openphish', url: 'https://openphish.com/feed.txt' },
-] as const;
+/** OpenPhish needs nothing; URLhaus needs a free Auth-Key since 21 Oct 2026 (env URLHAUS_AUTH_KEY, auth.abuse.ch). */
+export function feeds(env: Record<string, string | undefined> = process.env): { source: string; url: string }[] {
+  const list = [{ source: 'openphish', url: 'https://openphish.com/feed.txt' }];
+  const key = (env.URLHAUS_AUTH_KEY ?? '').trim();
+  if (/^[\w-]{8,200}$/.test(key)) {
+    list.push({ source: 'urlhaus', url: `https://urlhaus-api.abuse.ch/v2/files/exports/${key}/recent.csv` });
+  }
+  return list;
+}
 
 /** Entries not seen in a feed for this long are dropped (sites get cleaned up). */
 const STALE_DAYS = 3;
@@ -45,7 +50,10 @@ export function parseFeed(text: string): { kind: 'url' | 'host'; value: string }
   for (const line of text.split(/\r?\n/)) {
     const t = line.trim();
     if (!t || t.startsWith('#')) continue;
-    const n = normalizeUrl(t);
+    // plain lists hold one URL per line; CSV exports (URLhaus) hold it in a quoted column
+    const found = /^https?:\/\/\S+$/i.test(t) ? t : /"(https?:\/\/[^"]+)"/i.exec(t)?.[1];
+    if (!found) continue;
+    const n = normalizeUrl(found);
     if (!n) continue;
     const pathless = n.url === n.host;
     const entry = pathless ? { kind: 'host' as const, value: n.host } : { kind: 'url' as const, value: n.url };
@@ -112,7 +120,7 @@ export async function findThreats(urls: string[]): Promise<ThreatHit[]> {
 /** Downloads the feeds into ThreatEntry; returns entries stored per source. A failed feed keeps its old entries. */
 export async function refreshThreatFeeds(fetcher: typeof fetch = fetch): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
-  for (const feed of FEEDS) {
+  for (const feed of feeds()) {
     try {
       const res = await fetcher(feed.url, { signal: AbortSignal.timeout(30_000), headers: { 'user-agent': 'QR-ALTRIX-safety/1.0' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
