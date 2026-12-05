@@ -18,6 +18,9 @@ export async function runMaintenance(): Promise<{
   const settings = await getSettings();
 
   const drafts = await prisma.anonymousQRDraft.deleteMany({ where: { expiresAt: { lt: now } } });
+  // Threat feeds hourly; once a day: live destinations re-checked, own domain watched (lib/safety/watch).
+  const { runSafetyWatch } = await import('../safety/watch');
+  await runSafetyWatch(now).catch((error: Error) => logger.error('safety watch failed', { error: error.message }));
   // Accounts whose owners asked to delete them: reminder 3 days ahead, deletion when due (lib/account-deletion).
   const { runScheduledAccountDeletions } = await import('../account-deletion');
   await runScheduledAccountDeletions(now).catch((error: Error) => logger.error('account deletions failed', { error: error.message }));

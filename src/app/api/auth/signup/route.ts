@@ -14,6 +14,9 @@ export const POST = withApi(async (request: Request) => {
   const settings = await getSettings();
   const limit = await rateLimit(ipKey(request, 'signup'), settings.rateLimitAuthPerMin, 60);
   if (!limit.allowed) return tooMany('Too many sign-up attempts. Try again in a minute.', rateLimitHeaders(limit));
+  // Accounts per address per hour: a free service must not be farmed for throwaway accounts.
+  const hourly = await rateLimit(ipKey(request, 'signup-hour'), 10, 3600);
+  if (!hourly.allowed) return tooMany('Too many new accounts from this network. Try again later.', rateLimitHeaders(hourly));
 
   if (!settings.allowSignups) {
     return fail('New sign-ups are currently closed on this server.', 403);

@@ -199,6 +199,20 @@ export function welcomeEmail(email: string): MailMessage {
   };
 }
 
+/** To platform admins: something threatens the service (a listed destination, our domain on a blocklist). */
+export function safetyAlertEmail(to: string, title: string, lines: string[]): MailMessage {
+  return {
+    to,
+    subject: `[${env.appName} safety] ${title}`,
+    html: layout({
+      heading: title,
+      body: lines.map((l) => escapeHtml(l)).join('<br>'),
+      cta: { label: 'Open admin', url: `${env.appUrl}/admin/abuse` },
+    }),
+    text: `${title}\n\n${lines.join('\n')}`,
+  };
+}
+
 export function abuseDisabledEmail(email: string, qrName: string, reason: string): MailMessage {
   return {
     to: email,

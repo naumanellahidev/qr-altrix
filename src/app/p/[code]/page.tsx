@@ -45,6 +45,11 @@ export default async function PasswordPage({ params }: { params: Promise<{ code:
         <p className="mt-5 text-center text-[12px] text-muted-foreground">
           Protected by QR ALTRIX · the owner can change this password any time.
         </p>
+        <p className="mt-2 text-center text-[12px]">
+          <a href={`/report-abuse?code=${encodeURIComponent(code)}`} className="text-muted-foreground underline-offset-2 hover:underline">
+            Report this code
+          </a>
+        </p>
       </div>
     </main>
   );

@@ -3,6 +3,7 @@ import { Prisma, type QRCode, type QrKind, type QrType } from '@prisma/client';
 import { prisma } from '../db';
 import { hashPassword } from '../hash';
 import { generateShortCode, slugify } from '../utils';
+import { findThreats, threatMessage, urlsIn } from '../safety/threats';
 import { logActivity, logSecurity } from '../audit';
 import { dynamicPayloadFor, shortLinkFor } from '../routing/resolve';
 import { validateContentForType, type DesignInput } from '../validation';
@@ -98,6 +99,38 @@ export async function platformValueTaken(
   if (rows.length > 0) return true;
   const retired = await prisma.retiredCode.findUnique({ where: { code: v }, select: { workspaceId: true } });
   return Boolean(retired && (!opts.workspaceId || retired.workspaceId !== opts.workspaceId));
+}
+
+/** Destinations (content and smart-rule URLs) of a dynamic code must not be on a threat feed. */
+export async function assertDestinationsSafe(content: unknown, rules?: { url?: string | null }[] | null): Promise<void> {
+  const urls = urlsIn(content);
+  for (const r of rules ?? []) if (r?.url) urls.push(r.url);
+  if (!urls.length) return;
+  const hits = await findThreats(urls);
+  if (hits.length) throw new QrValidationError({ url: threatMessage(hits[0]) });
+}
+
+/**
+ * Free + unlimited = bulk abuse (owner, 5 Dec 2026). Codes made per workspace per day: new accounts (first 7 days)
+ * get fewer. Bulk imports have their own row limit and are not counted here.
+ */
+export const DAILY_CREATE_LIMIT = { newAccount: 30, established: 300, newAccountDays: 7 };
+export function dailyCreateLimitFor(accountCreatedAt: Date | null, now = Date.now()): number {
+  const young = !accountCreatedAt || now - accountCreatedAt.getTime() < DAILY_CREATE_LIMIT.newAccountDays * 86_400_000;
+  return young ? DAILY_CREATE_LIMIT.newAccount : DAILY_CREATE_LIMIT.established;
+}
+async function assertDailyCreateLimit(ctx: QrServiceContext): Promise<void> {
+  if (ctx.source === 'bulk') return;
+  const [owner, made] = await Promise.all([
+    prisma.workspace.findUnique({ where: { id: ctx.workspaceId }, select: { owner: { select: { createdAt: true } } } }),
+    prisma.qRCode.count({ where: { workspaceId: ctx.workspaceId, createdAt: { gte: new Date(Date.now() - 86_400_000) } } }),
+  ]);
+  const limit = dailyCreateLimitFor(owner?.owner?.createdAt ?? null);
+  if (made >= limit) {
+    throw new QrValidationError({
+      name: `You have made ${made} codes in the last 24 hours, the most for ${limit === DAILY_CREATE_LIMIT.newAccount ? 'a new account' : 'one day'}. Try again tomorrow, or use Bulk generation for large batches.`,
+    });
+  }
 }
 
 async function uniqueShortCode(): Promise<string> {
@@ -200,6 +233,7 @@ export async function createQrCode(input: CreateQrInput, ctx: QrServiceContext):
     throw new QrValidationError({ kind: `${def.label} codes are ${def.kind.toLowerCase()} codes` });
   }
   if (input.kind === 'DYNAMIC') await assertMayCreateDynamic(ctx);
+  await assertDailyCreateLimit(ctx);
 
   const validated = validateContentForType(input.type, input.content);
   if (!validated.ok) throw new QrValidationError(validated.errors);
@@ -241,6 +275,8 @@ export async function createQrCode(input: CreateQrInput, ctx: QrServiceContext):
   if (isDynamic && customDomainId && !slug) {
     slug = shortCode;
   }
+
+  if (isDynamic) await assertDestinationsSafe(validated.content, input.smartRules);
 
   const passwordHash = input.gates?.password ? await hashPassword(input.gates.password) : null;
   const design = resolveDesign(input.design, templateDesign);
@@ -342,6 +378,13 @@ export async function updateQrCode(
     const validated = validateContentForType(existing.type, input.content);
     if (!validated.ok) throw new QrValidationError(validated.errors);
     data.content = validated.content as Prisma.InputJsonValue;
+  }
+  // Screened on every edit too: the attack is a harmless code that gets printed, then pointed at a phishing page.
+  if (existing.kind === 'DYNAMIC' && (input.content !== undefined || input.smartRules !== undefined)) {
+    await assertDestinationsSafe(
+      input.content !== undefined ? data.content : undefined,
+      input.smartRules,
+    );
   }
 
   if (input.customDomainId !== undefined) {
