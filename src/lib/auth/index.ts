@@ -73,7 +73,9 @@ export async function getAuthContext(): Promise<AuthContext | null> {
 export async function requireAuth(returnTo?: string): Promise<AuthContext> {
   const context = await getAuthContext();
   if (!context) {
-    redirect(returnTo ? `/login?next=${encodeURIComponent(returnTo)}` : '/login');
+    // Dashboard pages sign in at /dashboard/sign-in, inside the installed app's scope (owner, 5 Dec 2026).
+    const page = returnTo?.startsWith('/dashboard') ? '/dashboard/sign-in' : '/login';
+    redirect(returnTo ? `${page}?next=${encodeURIComponent(returnTo)}` : page);
   }
   return context;
 }

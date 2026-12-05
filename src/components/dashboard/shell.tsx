@@ -82,7 +82,7 @@ export function DashboardShell({
       <AppLock
         email={user.email}
         onSignOut={() => {
-          void signOutHere().then(() => window.location.assign('/login'));
+          void signOutHere().then(() => window.location.assign('/dashboard/sign-in'));
         }}
       />
     </div>

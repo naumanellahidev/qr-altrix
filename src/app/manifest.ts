@@ -10,7 +10,9 @@ export default function manifest(): MetadataRoute.Manifest {
     // The app opens on the dashboard (sign-in first when needed); the id keeps phones that installed it before.
     id: '/',
     start_url: '/dashboard',
-    scope: '/',
+    // Only the dashboard belongs to the app: QR short links and the public site always open in the browser
+    // (owner, 5 Dec 2026: a scanned code opened inside the installed app).
+    scope: '/dashboard',
     display: 'standalone',
     background_color: '#f8fafc',
     theme_color: '#4F46E5',

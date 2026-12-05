@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { signOutHere } from '@/lib/sign-out';
 import { InstallApp } from '@/components/pwa/app-pwa';
+import { isStandalone } from '@/lib/device-lock';
 
 export interface TopbarProps {
   user: { name: string | null; email: string; isPlatformAdmin: boolean; emailVerified: boolean };
@@ -59,7 +60,8 @@ export function Topbar({ user, workspace, workspaces, onOpenSidebar }: TopbarPro
 
   async function logout() {
     await signOutHere();
-    router.push('/');
+    // In the installed app, stay in the app (its scope is /dashboard); on the website, back to the home page.
+    router.push(isStandalone() ? '/dashboard/sign-in' : '/');
     router.refresh();
   }
 

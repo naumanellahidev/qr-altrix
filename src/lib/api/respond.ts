@@ -50,7 +50,7 @@ export function withApi<Args extends unknown[]>(
       const digest = (error as { digest?: unknown } | null)?.digest;
       if (typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT')) {
         const target = digest.split(';')[2] ?? '';
-        return target.startsWith('/login')
+        return target.startsWith('/login') || target.startsWith('/dashboard/sign-in')
           ? fail('Sign in to continue', 401)
           : fail('You do not have permission to do that', 403);
       }
