@@ -64,6 +64,7 @@ const PAGE_NOTES: Record<string, { title: string; note: string }> = {
   '/report-abuse': { title: 'Report a QR code', note: 'Report a code that leads somewhere harmful; a person reviews every report.' },
   '/legal/terms': { title: 'Terms of service', note: 'Terms for this install.' },
   '/legal/privacy': { title: 'Privacy policy', note: 'What is stored about account holders and about people who scan codes.' },
+  '/legal/durability': { title: 'How long your QR codes last', note: 'No expiry, links never reused, what can stop a code, and how to export.' },
 };
 
 function lifetime(f: LlmsFacts): string {

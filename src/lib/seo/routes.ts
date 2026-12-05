@@ -26,6 +26,7 @@ export const ENGLISH_ROUTES: PublicRoute[] = [
   { path: '/report-abuse', updated: '2026-10-03' },
   { path: '/legal/terms', updated: '2026-10-03' },
   { path: '/legal/privacy', updated: '2026-11-09' },
+  { path: '/legal/durability', updated: '2026-12-05' },
   // English-only search content: hubs and every answer, long guide and QR-code-for page.
   { path: SEO_KINDS.answers.path, updated: SEO_UPDATED },
   { path: SEO_KINDS.for.path, updated: SEO_UPDATED },
