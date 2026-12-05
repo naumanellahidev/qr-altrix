@@ -489,7 +489,7 @@ export function Builder({
               : null;
 
   return (
-    <div className="grid grid-cols-1 gap-5 pb-24 lg:grid-cols-[minmax(0,1fr)_352px] lg:pb-0">
+    <div className="grid grid-cols-1 gap-5 pb-20 lg:grid-cols-[minmax(0,1fr)_352px] lg:pb-0">
       <div ref={topRef} className="min-w-0 space-y-5">
         {/* ------------------------------------------------------------ stepper */}
         <nav aria-label="Builder steps" className="overflow-x-auto">
@@ -1182,7 +1182,7 @@ export function Builder({
 
       {/* ---------------------------------------------- phone: actions always in reach */}
       {primary ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+        <div className="fixed inset-x-3 bottom-[var(--tabbar-space,max(0.75rem,env(safe-area-inset-bottom)))] z-30 rounded-2xl border border-border bg-background/95 p-2 shadow-lifted backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-xl items-center gap-2">
             {back ? (
               <Button variant="outline" size="lg" className="shrink-0 px-4" onClick={back}>

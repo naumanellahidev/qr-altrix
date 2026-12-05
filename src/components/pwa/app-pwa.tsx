@@ -95,13 +95,13 @@ const TABS = [
   { href: '/dashboard/stats', label: 'Stats', icon: BarChart3 },
 ];
 
-/** Bottom tabs on phones, like an app. */
+/** Bottom tabs on phones: a floating pill, as in the Resin Art admin app. */
 export function TabBar({ onMenu }: { onMenu: () => void }) {
   const pathname = usePathname() ?? '';
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-3.5 bottom-[calc(14px+env(safe-area-inset-bottom))] z-40 mx-auto grid max-w-[520px] grid-cols-5 gap-0.5 rounded-full border border-border bg-background/90 p-1.5 shadow-[0_18px_38px_-16px_rgb(15_23_42/0.38),0_3px_10px_-2px_rgb(15_23_42/0.08)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
     >
       {TABS.map((t) => {
         const on = t.exact ? pathname === t.href : pathname === t.href || pathname.startsWith(`${t.href}/`);
@@ -109,14 +109,21 @@ export function TabBar({ onMenu }: { onMenu: () => void }) {
           <Link
             key={t.href}
             href={t.href}
-            className={cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', on ? 'text-primary' : 'text-muted-foreground')}
+            className={cn(
+              'flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold transition-[background,color,transform] active:scale-95',
+              on ? 'bg-primary-soft text-primary [&_svg]:stroke-[2.3]' : 'text-muted-foreground',
+            )}
           >
             <t.icon className="size-5" />
             {t.label}
           </Link>
         );
       })}
-      <button type="button" onClick={onMenu} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground">
+      <button
+        type="button"
+        onClick={onMenu}
+        className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold text-muted-foreground transition-transform active:scale-95"
+      >
         <Menu className="size-5" />
         More
       </button>

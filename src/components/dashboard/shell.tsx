@@ -39,7 +39,7 @@ export function DashboardShell({
   useServiceWorker();
 
   return (
-    <div className="flex min-h-dvh bg-background">
+    <div className="flex min-h-dvh bg-background [--tabbar-space:calc(88px+env(safe-area-inset-bottom))] lg:[--tabbar-space:0px]">
       <Sidebar
         role={workspace.role}
         isPlatformAdmin={user.isPlatformAdmin}
@@ -58,7 +58,7 @@ export function DashboardShell({
           onOpenSidebar={() => setSidebarOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:pb-8">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-[calc(var(--tabbar-space)+1.5rem)] pt-6 sm:px-6 sm:pt-8 lg:pb-8">
           {maintenanceNote ? (
             <Alert tone="warning" title="Notice from your administrator" className="mb-5">
               {maintenanceNote}
