@@ -638,6 +638,10 @@ export function DesignEditor({
                     placeholder={activeFrame.defaultCta ?? "SCAN ME"}
                     maxLength={40}
                   />
+                  {/* The renderer fits the text inside the frame (smaller, then two lines); 40 characters always fit. */}
+                  <p className="mt-1 text-right text-[11.5px] text-muted-foreground">
+                    {(design.ctaText ?? "").length}/40 · longer text goes on two lines
+                  </p>
                 </Field>
               ) : null}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

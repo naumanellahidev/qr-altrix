@@ -250,7 +250,6 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
   const ctaRaw = (design.ctaText ?? '').trim() || (framed ? (frame.defaultCta ?? '') : '');
   const wantsLabel = framed && frame.label_ !== 'none' && ctaRaw.length > 0;
   const labelScale = frame.labelScale ?? 1;
-  const labelBand = wantsLabel ? 7.2 * labelScale : 0;
   // Text position: 'top' = above, 'below' = below, 'bottom' (saved designs, the default) = the frame's own place.
   const naturalTop = frame.label_ === 'top' || frame.label_ === 'top-pill';
   const labelTop = wantsLabel
@@ -263,6 +262,10 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
 
   const innerW = qrUnits + 2 * pad;
   const totalW = innerW + 2 * border;
+  // The label is fitted to the room the frame really has (owner, 5 Dec 2026: with a small quiet zone the text grew
+  // past the pill and the border): smaller type, then two lines, never wider than its band.
+  const label = wantsLabel ? layoutLabel(ctaRaw, labelRoom(frame.label_, totalW, border, frame.solidLabel !== false), labelScale) : null;
+  const labelBand = label ? label.band : 0;
   const totalH = totalW + labelBand;
 
   const qrX = border + pad + quiet;
@@ -489,8 +492,11 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
     const bandH = labelBand;
     const solid = frame.solidLabel !== false;
     // a plain band sits inside a thick border (phone bezel), so its text keeps clear of it
-    const textY = (labelTop ? border + bandH / 2 : totalH - bandH / 2 - (solid ? 0 : border * 0.5)) + 1.25;
-    const fontSize = (ctaRaw.length > 22 ? 2.9 : ctaRaw.length > 14 ? 3.3 : 3.8) * Math.min(labelScale, 1.3);
+    const { lines, fontSize, width: textW } = label!;
+    const lineH = fontSize * 1.18;
+    // centre of the band; the first baseline sits so that all lines are centred on it
+    const centerY = labelTop ? border + bandH / 2 : totalH - bandH / 2 - (solid ? 0 : border * 0.5);
+    const textY = centerY - ((lines.length - 1) * lineH) / 2 + fontSize * 0.35;
 
     // On a coloured band the text colour is used as chosen; on a plain band too, unless it would not show on the
     // background (the default white text), then the frame colour.
@@ -500,11 +506,11 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
 
     if (solid) {
       if (frame.label_ === 'bottom-pill' || frame.label_ === 'top-pill' || frame.label_ === 'bubble') {
-        const pw = Math.min(totalW - 4, Math.max(14, ctaRaw.length * fontSize * 0.62 + 6));
+        const pw = Math.min(totalW - 4, Math.max(14, textW + PILL_PAD * 2));
         const px = (totalW - pw) / 2;
         const py = labelTop ? border + 0.8 : totalH - bandH + 0.4;
         chrome.push(
-          `<path d="${roundedSquareRect(px, py, pw, bandH - 1.6, (bandH - 1.6) / 2)}" fill="${frameColor}"/>`,
+          `<path d="${roundedSquareRect(px, py, pw, bandH - 1.6, Math.min((bandH - 1.6) / 2, 3.2))}" fill="${frameColor}"/>`,
         );
         if (frame.label_ === 'bubble') {
           const tipY = labelTop ? py + bandH - 1.6 : py;
@@ -514,7 +520,7 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
           );
         }
       } else if (frame.label_ === 'bottom-tag') {
-        const pw = Math.min(totalW - 3, Math.max(16, ctaRaw.length * fontSize * 0.62 + 8));
+        const pw = Math.min(totalW - 3, Math.max(16, textW + TAG_PAD * 2 + 1.6));
         const px = (totalW - pw) / 2;
         const py = labelTop ? border + 0.8 : totalH - bandH + 0.4;
         const h = bandH - 1.6;
@@ -539,7 +545,11 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
     }
 
     chrome.push(
-      `<text x="${n(totalW / 2)}" y="${n(textY)}" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="${n(fontSize)}" font-weight="700" letter-spacing="${n(fontSize * 0.04)}" fill="${textFill}">${esc(ctaRaw)}</text>`,
+      `<text x="${n(totalW / 2)}" y="${n(textY)}" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="${n(fontSize)}" font-weight="700" letter-spacing="${n(fontSize * 0.04)}" fill="${textFill}">${
+        lines.length === 1
+          ? esc(lines[0])
+          : lines.map((l, i) => `<tspan x="${n(totalW / 2)}" dy="${i === 0 ? 0 : n(lineH)}">${esc(l)}</tspan>`).join('')
+      }</text>`,
     );
   }
 
@@ -587,6 +597,79 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
   ].join('');
 
   return { svg, units: { width: totalW, height: canvasH }, moduleCount: matrix.size };
+}
+
+// Call-to-action layout ---------------------------------------------------------------------------------------
+const PILL_PAD = 2.4;
+const TAG_PAD = 2;
+// Only a floor for absurd input: 40 characters always fit above it, even on the smallest code with no quiet zone.
+const MIN_FONT = 1;
+
+/** Approximate advance of bold Inter, in ems (letter-spacing 0.04 em included). Generous, so text never spills. */
+export function textWidthEm(text: string): number {
+  let w = 0;
+  for (const ch of text) {
+    if (/[iIl.,:;'!|]/.test(ch)) w += 0.32;
+    else if (ch === ' ') w += 0.3;
+    else if (/[mwMW]/.test(ch)) w += 0.92;
+    else if (/[A-Z]/.test(ch)) w += 0.72;
+    else if (/[a-z]/.test(ch)) w += 0.6;
+    else if (/[0-9]/.test(ch)) w += 0.64;
+    else if (ch.codePointAt(0)! > 0x2000) w += 1.15; // emoji and symbols
+    else w += 0.66;
+    w += 0.04;
+  }
+  return w;
+}
+
+/** The width a label's text may use inside its frame. */
+export function labelRoom(kind: string, totalW: number, border: number, solid: boolean): number {
+  if (kind === 'bottom-pill' || kind === 'top-pill' || kind === 'bubble') return totalW - 4 - PILL_PAD * 2;
+  if (kind === 'bottom-tag') return totalW - 3 - 1.6 - TAG_PAD * 2;
+  if (kind === 'ribbon') return totalW - 5;
+  return totalW - border * 2 - (solid ? 3 : 3 + border);
+}
+
+/** Best split into two lines: the one whose longer line is shortest (words kept whole when there are spaces). */
+function splitTwo(text: string): [string, string] {
+  const words = text.split(/\s+/);
+  if (words.length < 2) {
+    const mid = Math.ceil(text.length / 2);
+    return [text.slice(0, mid), text.slice(mid)];
+  }
+  let best: [string, string] = [text, ''];
+  let bestW = Infinity;
+  for (let i = 1; i < words.length; i += 1) {
+    const a = words.slice(0, i).join(' ');
+    const b = words.slice(i).join(' ');
+    const w = Math.max(textWidthEm(a), textWidthEm(b));
+    if (w < bestW) {
+      bestW = w;
+      best = [a, b];
+    }
+  }
+  return best;
+}
+
+/** Font size, lines and band height for a call to action that must fit `room` units. */
+export function layoutLabel(text: string, room: number, scale = 1): { lines: string[]; fontSize: number; band: number; width: number } {
+  const base = (text.length > 22 ? 2.9 : text.length > 14 ? 3.3 : 3.8) * Math.min(scale, 1.3);
+  const one = textWidthEm(text);
+  const oneFont = Math.min(base, room / one);
+  let lines = [text];
+  let fontSize = oneFont;
+  if (oneFont < base * 0.85) {
+    const two = splitTwo(text);
+    const twoFont = Math.min(base, room / Math.max(textWidthEm(two[0]), textWidthEm(two[1])));
+    if (twoFont > oneFont) {
+      lines = two.filter(Boolean);
+      fontSize = twoFont;
+    }
+  }
+  fontSize = Math.max(MIN_FONT, fontSize);
+  const width = Math.max(...lines.map((l) => textWidthEm(l))) * fontSize;
+  const band = Math.max(7.2 * scale, lines.length * fontSize * 1.18 + 3.2);
+  return { lines, fontSize, band, width };
 }
 
 /** Rectangle (not necessarily square) with uniform corner radius. */

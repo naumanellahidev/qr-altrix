@@ -44,3 +44,22 @@ describe('frames (owner, 5 Dec 2026: every frame option works)', () => {
     expect(pin.units.height - pin.units.width).toBeGreaterThan(plain.units.height - plain.units.width + 4);
   });
 });
+
+describe('call-to-action fits its frame (owner, 5 Dec 2026)', () => {
+  it('a long text never gets wider than the room, at any quiet zone, and wraps to two lines', async () => {
+    const { layoutLabel, labelRoom, textWidthEm } = await import('@/lib/qr/render');
+    for (const margin of [0, 1, 2, 4]) {
+      const totalW = 21 + margin * 2 + 2 * 2.2 + 2 * 0.8; // smallest code, pill frame
+      const room = labelRoom('top-pill', totalW, 0.8, true);
+      const l = layoutLabel('Let Us Know Your Thoughts! Scan this now', room);
+      expect(l.lines.length).toBeLessThanOrEqual(2);
+      for (const line of l.lines) expect(textWidthEm(line) * l.fontSize).toBeLessThanOrEqual(room + 0.01);
+    }
+  });
+  it('the text does not grow when the quiet zone shrinks', async () => {
+    const svg0 = r({ frame: 'pill-top', ctaText: 'Let Us Know Your Thoughts!', margin: 0 }).svg;
+    const svg4 = r({ frame: 'pill-top', ctaText: 'Let Us Know Your Thoughts!', margin: 4 }).svg;
+    const size = (svg: string) => Number(/font-size="([\d.]+)" font-weight="700"/.exec(svg)![1]);
+    expect(size(svg0)).toBeLessThanOrEqual(size(svg4));
+  });
+});
