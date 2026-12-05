@@ -76,13 +76,15 @@ export const DELETE = withApi(async (request: Request, context: Context) => {
 
   const url = new URL(request.url);
   const permanent = url.searchParams.get('permanent') === 'true';
+  // A code scanned in the last 30 days is deleted only with its name typed (?confirm=<name>).
+  const confirmName = url.searchParams.get('confirm');
 
   await deleteQrCode(id, {
     workspaceId: actor.workspaceId,
     userId: actor.userId,
     headers: request.headers,
     source: actor.kind === 'apiKey' ? 'api' : 'dashboard',
-  }, permanent);
+  }, permanent, confirmName);
 
   return ok({ deleted: true, permanent });
 });

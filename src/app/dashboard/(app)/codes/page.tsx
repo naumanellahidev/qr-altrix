@@ -79,6 +79,7 @@ export default async function CodesPage({
     scanLimitEnabled: qr.scanLimitEnabled,
     scanCount: qr.scanCount,
     uniqueScanCount: qr.uniqueScanCount,
+    lastScanAt: qr.lastScanAt?.toISOString() ?? null,
     createdAt: qr.createdAt.toISOString(),
     updatedAt: qr.updatedAt.toISOString(),
     adminDisabledReason: qr.adminDisabledReason,

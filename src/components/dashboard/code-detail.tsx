@@ -135,6 +135,29 @@ export function CodeDetail({ code, permissions, expiry }: CodeDetailProps) {
     <div className="space-y-6">
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-5">
+        {code.status === 'DELETED' ? (
+          <Alert
+            tone="warning"
+            title="This code is deleted"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  const response = await fetch(`/api/v1/qr/${code.id}/restore`, { method: 'POST' });
+                  if (response.ok) {
+                    toast.success('Code restored. Its link works again.');
+                    router.refresh();
+                  } else toast.error('Could not restore the code');
+                }}
+              >
+                Restore
+              </Button>
+            }
+          >
+            People who scan it see a “deleted” page. Restore it to make it work again — its link was kept for you.
+          </Alert>
+        ) : null}
         {code.status === 'ADMIN_DISABLED' ? (
           <Alert tone="error" title="Disabled by a platform administrator">
             {code.adminDisabledReason ?? 'This code was disabled after a safety review and cannot be edited.'}
@@ -428,12 +451,17 @@ export function CodeDetail({ code, permissions, expiry }: CodeDetailProps) {
         open={confirm === 'delete'}
         onOpenChange={(open) => !open && setConfirm(null)}
         title="Delete this QR code?"
-        description={`“${code.name}” will stop resolving for anyone who scans it.`}
-        warning="Scan history is kept and the short code is never reused. Printed copies will show an inactive page."
+        description={`“${code.name}” has been scanned ${compactNumber(code.scanCount)} time${code.scanCount === 1 ? '' : 's'}${
+          code.lastScanAt ? `, last on ${formatDateTime(code.lastScanAt)}` : ''
+        }.`}
+        warning="Anything already printed with this code — cards, menus, packaging — stops working: people who scan it see a “deleted” page. You can restore it any time from My QR codes › Deleted, and its link is never given to anyone else."
         confirmLabel="Delete code"
         destructive
+        requireText={
+          code.lastScanAt && Date.now() - new Date(code.lastScanAt).getTime() < 30 * 86_400_000 ? code.name : undefined
+        }
         onConfirm={async () => {
-          const response = await fetch(`/api/v1/qr/${code.id}`, { method: 'DELETE' });
+          const response = await fetch(`/api/v1/qr/${code.id}?confirm=${encodeURIComponent(code.name)}`, { method: 'DELETE' });
           if (response.ok) {
             toast.success('Code deleted');
             router.push('/dashboard/codes');

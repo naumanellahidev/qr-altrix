@@ -309,6 +309,8 @@ export const bulkActionSchema = z.object({
   ids: z.array(z.string().cuid()).min(1, 'Select at least one QR code').max(2000),
   action: z.enum(['pause', 'resume', 'delete', 'favorite', 'unfavorite', 'move', 'resetScans']),
   folderId: z.string().cuid().nullable().optional(),
+  /** Deleting codes scanned in the last 30 days needs this set to "DELETE". */
+  confirm: z.string().max(20).optional(),
 });
 
 // --------------------------------------------------------------- other models

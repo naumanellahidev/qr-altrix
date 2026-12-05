@@ -193,6 +193,12 @@ model User {
   notifySecurity   Boolean @default(true)
   notifyScanDigest Boolean @default(false)
 
+  /// Account deletion is scheduled, not immediate (owner, 5 Dec 2026): the printed codes keep working until then and
+  /// signing in can cancel it. Null = not scheduled.
+  deletionRequestedAt DateTime?
+  deletionDueAt       DateTime?
+  deletionRemindedAt  DateTime?
+
   sessionVersion Int       @default(1)
   lastAccessAt   DateTime?
   createdAt      DateTime  @default(now())
@@ -690,6 +696,33 @@ model AbuseReport {
   reporter User?   @relation("AbuseReporter", fields: [reporterId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
+}
+
+/// Every short code and platform short link ever used, kept for good (owner, 5 Dec 2026: a code printed on paper is
+/// never handed to someone else). Written by a database trigger whenever a code is deleted (any way, cascades too)
+/// or its link changes. Only the same workspace may use a retired value again.
+model RetiredCode {
+  code        String   @id
+  workspaceId String?
+  qrCodeId    String?
+  reason      String
+  retiredAt   DateTime @default(now())
+
+  @@index([workspaceId])
+}
+
+/// A known-bad address from a public threat feed (URLhaus, OpenPhish), refreshed hourly; destinations are screened
+/// against it on create, on every edit and daily (owner, 5 Dec 2026).
+model ThreatEntry {
+  id       String   @id @default(cuid())
+  /// "url" = host + path, lowercased, no scheme; "host" = a whole host listed
+  kind     String
+  value    String
+  source   String
+  lastSeen DateTime @default(now())
+
+  @@unique([kind, value])
+  @@index([lastSeen])
 }
 
 model SystemSetting {

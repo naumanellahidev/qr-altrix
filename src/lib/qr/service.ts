@@ -80,30 +80,52 @@ export class QrValidationError extends Error {
   }
 }
 
+/**
+ * Short codes and platform short links share one namespace, compared without case, and a value once used is never
+ * handed to another workspace (RetiredCode, written by a database trigger on delete or rename). A printed code can
+ * therefore never start pointing at someone else's content (owner, 5 Dec 2026).
+ */
+export async function platformValueTaken(
+  value: string,
+  opts: { ignoreId?: string; workspaceId?: string } = {},
+): Promise<boolean> {
+  const v = value.toLowerCase();
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "QRCode"
+    WHERE (lower("shortCode") = ${v} OR (lower("slug") = ${v} AND "customDomainId" IS NULL))
+      AND "id" <> ${opts.ignoreId ?? ''}
+    LIMIT 1`;
+  if (rows.length > 0) return true;
+  const retired = await prisma.retiredCode.findUnique({ where: { code: v }, select: { workspaceId: true } });
+  return Boolean(retired && (!opts.workspaceId || retired.workspaceId !== opts.workspaceId));
+}
+
 async function uniqueShortCode(): Promise<string> {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const code = generateShortCode(attempt < 6 ? 7 : 9);
-    const existing = await prisma.qRCode.findUnique({ where: { shortCode: code }, select: { id: true } });
-    if (!existing) return code;
+    if (!(await platformValueTaken(code))) return code;
   }
   throw new Error('Could not allocate a short code — please try again');
 }
 
-async function assertSlugAvailable(slug: string, customDomainId: string | null, ignoreId?: string): Promise<void> {
-  const clash = await prisma.qRCode.findFirst({
-    where: {
-      slug,
-      customDomainId: customDomainId ?? null,
-      id: ignoreId ? { not: ignoreId } : undefined,
-      status: { not: 'DELETED' },
-    },
-    select: { id: true },
-  });
+async function assertSlugAvailable(
+  slug: string,
+  customDomainId: string | null,
+  ignoreId?: string,
+  workspaceId?: string,
+): Promise<void> {
+  // Deleted codes keep their links: a deleted code can be restored, and its link may be printed.
+  const clash = customDomainId
+    ? await prisma.qRCode.findFirst({
+        where: { slug: { equals: slug, mode: 'insensitive' }, customDomainId, id: ignoreId ? { not: ignoreId } : undefined },
+        select: { id: true },
+      })
+    : (await platformValueTaken(slug, { ignoreId, workspaceId })) ? { id: 'taken' } : null;
   if (clash) {
     throw new QrValidationError({
       slug: customDomainId
         ? 'That link is already used on this domain. Pick another.'
-        : 'That short link is already taken. Pick another.',
+        : 'That short link is taken, or was used before by another account (links are never reused). Pick another.',
     });
   }
   const reserved = [
@@ -214,7 +236,7 @@ export async function createQrCode(input: CreateQrInput, ctx: QrServiceContext):
   if (isDynamic && input.slug) {
     slug = slugify(input.slug, 64);
     if (!slug) throw new QrValidationError({ slug: 'That short link cannot be used' });
-    await assertSlugAvailable(slug, customDomainId);
+    await assertSlugAvailable(slug, customDomainId, undefined, ctx.workspaceId);
   }
   if (isDynamic && customDomainId && !slug) {
     slug = shortCode;
@@ -340,7 +362,7 @@ export async function updateQrCode(
       if (!slug) throw new QrValidationError({ slug: 'That short link cannot be used' });
       const domainId =
         input.customDomainId !== undefined ? input.customDomainId ?? null : existing.customDomainId;
-      await assertSlugAvailable(slug, domainId, existing.id);
+      await assertSlugAvailable(slug, domainId, existing.id, ctx.workspaceId);
       data.slug = slug;
     } else {
       data.slug = existing.kind === 'DYNAMIC' && existing.customDomainId ? existing.shortCode : null;
@@ -426,17 +448,34 @@ export async function updateQrCode(
   return updated;
 }
 
-export async function deleteQrCode(qrId: string, ctx: QrServiceContext, hard = false): Promise<void> {
+/** Scanned in the last 30 days: probably printed and in use, so deleting it needs its name typed (owner, 5 Dec 2026). */
+export const LIVE_SCAN_DAYS = 30;
+export function deleteNeedsConfirmation(qr: { lastScanAt: Date | string | null }, now = Date.now()): boolean {
+  if (!qr.lastScanAt) return false;
+  return now - new Date(qr.lastScanAt).getTime() < LIVE_SCAN_DAYS * 86_400_000;
+}
+
+export async function deleteQrCode(
+  qrId: string,
+  ctx: QrServiceContext,
+  hard = false,
+  confirmName?: string | null,
+): Promise<void> {
   const existing = await prisma.qRCode.findFirst({
     where: { id: qrId, workspaceId: ctx.workspaceId },
-    select: { id: true, name: true },
+    select: { id: true, name: true, lastScanAt: true },
   });
   if (!existing) throw new QrValidationError({ id: 'QR code not found' });
+  if (deleteNeedsConfirmation(existing) && (confirmName ?? '').trim() !== existing.name.trim()) {
+    throw new QrValidationError({
+      confirmName: `“${existing.name}” was scanned in the last ${LIVE_SCAN_DAYS} days, so it is probably printed. Type its name to delete it.`,
+    });
+  }
 
   if (hard) {
     await prisma.qRCode.delete({ where: { id: qrId } });
   } else {
-    // Soft delete keeps analytics history and frees the short code for nothing else.
+    // Soft delete keeps the history and the link; the code can be restored any time.
     await prisma.qRCode.update({
       where: { id: qrId },
       data: { status: 'DELETED', deletedAt: new Date() },
@@ -459,6 +498,31 @@ export async function deleteQrCode(qrId: string, ctx: QrServiceContext, hard = f
     meta: { name: existing.name, hard },
   });
   await deliverWebhookEvent(ctx.workspaceId, 'qr.deleted', { id: qrId, name: existing.name }).catch(() => undefined);
+}
+
+/** Brings a deleted code back exactly as it was; its link works again at once. */
+export async function restoreQrCode(qrId: string, ctx: QrServiceContext): Promise<void> {
+  const existing = await prisma.qRCode.findFirst({
+    where: { id: qrId, workspaceId: ctx.workspaceId, status: 'DELETED' },
+    select: { id: true, name: true },
+  });
+  if (!existing) throw new QrValidationError({ id: 'No deleted QR code with that id' });
+  await prisma.qRCode.update({ where: { id: qrId }, data: { status: 'ACTIVE', deletedAt: null } });
+  await logSecurity({
+    type: 'QR_EDITED',
+    userId: ctx.userId ?? null,
+    workspaceId: ctx.workspaceId,
+    headers: ctx.headers ?? null,
+    meta: { qrCodeId: qrId, name: existing.name, restored: true },
+  });
+  await logActivity({
+    workspaceId: ctx.workspaceId,
+    userId: ctx.userId ?? null,
+    action: 'qr.restored',
+    entityType: 'QRCode',
+    entityId: qrId,
+    meta: { name: existing.name },
+  });
 }
 
 export async function duplicateQrCode(qrId: string, ctx: QrServiceContext): Promise<QrWithRelations> {

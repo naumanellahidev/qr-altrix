@@ -3,6 +3,7 @@ import { actorCan, resolveActor } from '@/lib/api/actor';
 import { fail, ok, readJson, withApi } from '@/lib/api/respond';
 import { bulkActionSchema } from '@/lib/validation';
 import { logActivity, logSecurity } from '@/lib/audit';
+import { LIVE_SCAN_DAYS } from '@/lib/qr/service';
 
 /**
  * POST /api/v1/qr/bulk-action — applies one action to many codes.
@@ -15,7 +16,7 @@ export const POST = withApi(async (request: Request) => {
 
   const parsed = bulkActionSchema.safeParse(await readJson(request));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Nothing selected', 400);
-  const { ids, action, folderId } = parsed.data;
+  const { ids, action, folderId, confirm } = parsed.data;
 
   const permission =
     action === 'delete'
@@ -42,6 +43,13 @@ export const POST = withApi(async (request: Request) => {
       break;
     }
     case 'delete': {
+      // Codes scanned in the last 30 days are probably printed: deleting them needs an explicit "DELETE".
+      const live = await prisma.qRCode.count({
+        where: { ...where, lastScanAt: { gte: new Date(Date.now() - LIVE_SCAN_DAYS * 86_400_000) } },
+      });
+      if (live > 0 && confirm !== 'DELETE') {
+        return fail(`${live} of these codes were scanned in the last ${LIVE_SCAN_DAYS} days and are probably printed. Type DELETE to confirm.`, 400, { code: 'confirm_required' });
+      }
       affected = (await prisma.qRCode.updateMany({ where, data: { status: 'DELETED', deletedAt: new Date() } })).count;
       break;
     }

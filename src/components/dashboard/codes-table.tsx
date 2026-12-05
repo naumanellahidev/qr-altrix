@@ -51,9 +51,15 @@ export interface CodeRow {
   scanLimitEnabled: boolean;
   scanCount: number;
   uniqueScanCount: number;
+  lastScanAt: string | null;
   createdAt: string;
   updatedAt: string;
   adminDisabledReason: string | null;
+}
+
+/** Scanned in the last 30 days: probably printed, so deleting needs the name typed (the server checks the same). */
+function liveScans(row: CodeRow): boolean {
+  return Boolean(row.lastScanAt && Date.now() - new Date(row.lastScanAt).getTime() < 30 * 86_400_000);
 }
 
 export interface CodesTableProps {
@@ -195,7 +201,7 @@ export function CodesTable({
       const response = await fetch('/api/v1/qr/bulk-action', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ids: Array.from(selected), action, folderId }),
+        body: JSON.stringify({ ids: Array.from(selected), action, folderId, confirm: action === 'delete' ? 'DELETE' : undefined }),
       });
       const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; affected?: number; error?: string };
       if (!response.ok || !payload.ok) {
@@ -238,13 +244,29 @@ export function CodesTable({
   async function removeCode(row: CodeRow) {
     setBusy(true);
     try {
-      const response = await fetch(`/api/v1/qr/${row.id}`, { method: 'DELETE' });
+      const response = await fetch(`/api/v1/qr/${row.id}?confirm=${encodeURIComponent(row.name)}`, { method: 'DELETE' });
       const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!response.ok || !payload.ok) {
         toast.error(payload.error ?? 'Could not delete');
         return;
       }
-      toast.success('Code deleted. Its scan history is kept.');
+      toast.success('Code deleted. Restore it any time from the Deleted filter.');
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restoreCode(row: CodeRow) {
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/v1/qr/${row.id}/restore`, { method: 'POST' });
+      const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!response.ok || !payload.ok) {
+        toast.error(payload.error ?? 'Could not restore');
+        return;
+      }
+      toast.success('Code restored. Its link works again.');
       router.refresh();
     } finally {
       setBusy(false);
@@ -640,7 +662,11 @@ export function CodesTable({
                               <RotateCcw /> Reset statistics
                             </DropdownMenuItem>
                           ) : null}
-                          {canDelete ? (
+                          {canDelete && row.status === 'DELETED' ? (
+                            <DropdownMenuItem onSelect={() => void restoreCode(row)}>
+                              <RotateCcw /> Restore
+                            </DropdownMenuItem>
+                          ) : canDelete ? (
                             <DropdownMenuItem destructive onSelect={() => setConfirm({ kind: 'delete', row })}>
                               <Trash2 /> Delete
                             </DropdownMenuItem>
@@ -758,10 +784,17 @@ export function CodesTable({
         open={confirm?.kind === 'delete'}
         onOpenChange={(open) => !open && setConfirm(null)}
         title="Delete this QR code?"
-        description={confirm?.kind === 'delete' ? `“${confirm.row.name}” will stop resolving for anyone who scans it.` : ''}
-        warning="Scan history is kept and the short code is never reused, so support can restore it. Printed copies will show an inactive page until then."
+        description={
+          confirm?.kind === 'delete'
+            ? `“${confirm.row.name}” has been scanned ${compactNumber(confirm.row.scanCount)} time${confirm.row.scanCount === 1 ? '' : 's'}${
+                confirm.row.lastScanAt ? `, last on ${formatDate(confirm.row.lastScanAt, DATE_TIME)}` : ''
+              }.`
+            : ''
+        }
+        warning="Anything already printed with this code — cards, menus, packaging — stops working: people who scan it see a “deleted” page. You can restore it any time, and its link is never given to anyone else."
         confirmLabel="Delete code"
         destructive
+        requireText={confirm?.kind === 'delete' && liveScans(confirm.row) ? confirm.row.name : undefined}
         onConfirm={async () => {
           if (confirm?.kind === 'delete') await removeCode(confirm.row);
         }}
@@ -791,12 +824,18 @@ export function CodesTable({
         description={`This affects ${selected.size} code${selected.size === 1 ? '' : 's'}.`}
         warning={
           confirm?.kind === 'bulk' && confirm.action === 'delete'
-            ? 'Deleted codes stop resolving immediately. Their scan history is kept.'
+            ? 'Printed copies of these codes stop working at once. They can be restored any time from the Deleted filter, and their links are never given to anyone else.'
             : 'Scan history for the selected codes will be removed. This cannot be undone.'
         }
         confirmLabel={confirm?.kind === 'bulk' && confirm.action === 'delete' ? 'Delete codes' : 'Reset statistics'}
         destructive
-        requireText={confirm?.kind === 'bulk' && confirm.action === 'delete' && selected.size > 5 ? 'DELETE' : undefined}
+        requireText={
+          confirm?.kind === 'bulk' &&
+          confirm.action === 'delete' &&
+          (selected.size > 5 || rows.some((r) => selected.has(r.id) && liveScans(r)))
+            ? 'DELETE'
+            : undefined
+        }
         onConfirm={async () => {
           if (confirm?.kind === 'bulk') await runBulk(confirm.action);
         }}
