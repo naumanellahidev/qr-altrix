@@ -116,8 +116,17 @@ async function assertSlugAvailable(slug: string, customDomainId: string | null, 
   }
 }
 
+/** Only design settings: a saved design row also carries id, qrCodeId and timestamps, which must never be written back
+ *  (editing a code failed with "Unknown argument qrCodeId", owner 5 Dec 2026). */
+function designOnly(row?: Partial<DesignInput> | Record<string, unknown> | null): Partial<DesignInput> {
+  if (!row) return {};
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { id, qrCodeId, createdAt, updatedAt, ...rest } = row as Record<string, unknown>;
+  return rest as Partial<DesignInput>;
+}
+
 function resolveDesign(design?: Partial<DesignInput>, templateDesign?: Partial<DesignInput> | null) {
-  return { ...DEFAULT_DESIGN, ...(templateDesign ?? {}), ...(design ?? {}) };
+  return { ...DEFAULT_DESIGN, ...designOnly(templateDesign), ...designOnly(design) };
 }
 
 function gatesToData(gates: GatesInput | undefined, passwordHash: string | null | undefined) {
