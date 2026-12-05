@@ -1,13 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#4F46E5"/>
-      <stop offset="100%" stop-color="#0EA5E9"/>
-    </linearGradient>
-  </defs>
-  <rect width="48" height="48" rx="13" fill="url(#g)"/>
-  <g fill="#fff">
-    <path fill-rule="evenodd" d="M10 10h11v11H10V10zm3 3v5h5v-5h-5zm14-3h11v11H27V10zm3 3v5h5v-5h-5zM10 27h11v11H10V27zm3 3v5h5v-5h-5z"/>
-    <path d="M25 25h3.2v3.2H25V25zm5 2.4h3.2v3.2H30v-3.2zm-2.6 5h3.2v3.2h-3.2v-3.2zm5.2 0H36v3.2h-3.2v-3.2zm2.6-5.2H38v3.2h-2.6v-3.2z"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<defs>
+<linearGradient id="qa-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13286E"/><stop offset="1" stop-color="#0A1647"/></linearGradient>
+<linearGradient id="qa-l" x1="0" y1="1" x2="0.4" y2="0"><stop offset="0" stop-color="#2563EB"/><stop offset="1" stop-color="#7DD3FC"/></linearGradient>
+<linearGradient id="qa-r" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1E3A8A"/></linearGradient>
+<linearGradient id="qa-s" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#F0F9FF"/></linearGradient>
+<radialGradient id="qa-glow" cx="0.5" cy="0.55" r="0.5"><stop offset="0" stop-color="#3B82F6" stop-opacity="0.55"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="64" height="64" rx="15" fill="url(#qa-bg)"/>
+<g transform="translate(0 0) scale(1)">
+<circle cx="33" cy="36" r="26" fill="url(#qa-glow)"/>
+<path fill="#E0F2FE" fill-rule="evenodd" d="M8 8h12v12H8zM10.4 10.4v7.2h7.2v-7.2zM12.2 12.2h3.6v3.6h-3.6z"/>
+<path fill="#7DD3FC" d="M41.5 8.5h2.8v2.8h-2.8zM45.6 8.5h2.8v2.8h-2.8zM41.5 12.6h2.8v2.8h-2.8z"/>
+<path fill="url(#qa-l)" d="M28 8h4.5v13.5L21.2 55H11.8z"/>
+<path fill="url(#qa-r)" d="M32.5 8H37l16 47h-9.4L32.5 21.5z"/>
+<path fill="#BAE6FD" opacity=".55" d="M28 8h4.5l-.6 2.2h-3.3z"/>
+<path fill="#93C5FD" opacity=".35" d="M37 8l16 47h-1.6L36 8z"/>
+<path fill="url(#qa-s)" d="M6 47.5C17 38 30 41.5 41 34.5c6.6-4.2 10.6-10 13.2-17.5 1.2 9.6-2.8 17.4-10.4 22.6C32.6 47.3 19.6 42.2 6 47.5z"/>
+</g>
 </svg>

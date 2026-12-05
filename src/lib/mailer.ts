@@ -79,7 +79,7 @@ function layout(options: { heading: string; body: string; cta?: { label: string;
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border-radius:16px;border:1px solid #E2E8F0;overflow:hidden">
         <tr><td style="padding:28px 32px 0">
           <div style="font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#0F172A">
-            <span style="display:inline-block;width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#4F46E5,#0EA5E9);vertical-align:-5px;margin-right:9px"></span>${escapeHtml(env.appName)}
+            <img src="${env.appUrl}/icon-192.png" width="22" height="22" alt="" style="display:inline-block;width:22px;height:22px;border-radius:6px;vertical-align:-5px;margin-right:9px;border:0">${escapeHtml(env.appName)}
           </div>
         </td></tr>
         <tr><td style="padding:22px 32px 0">
