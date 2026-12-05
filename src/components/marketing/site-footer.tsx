@@ -52,6 +52,7 @@ export async function SiteFooter({ locale = DEFAULT_LOCALE, path = '/' }: { loca
         { href: '/about', label: 'About' },
         { href: '/legal/terms', label: f.terms },
         { href: '/legal/privacy', label: f.privacy },
+        { href: '/legal/durability', label: 'How long codes last' },
         { href: '/report-abuse', label: f.report },
       ],
     },

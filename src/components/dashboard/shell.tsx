@@ -5,13 +5,14 @@ import type { Role } from '@prisma/client';
 import { Sidebar } from '@/components/dashboard/sidebar';
 import { Topbar } from '@/components/dashboard/topbar';
 import { Alert } from '@/components/ui/feedback';
+import { Button } from '@/components/ui/button';
 import { ResendVerification } from '@/components/auth/resend-verification';
 import { TabBar, useServiceWorker } from '@/components/pwa/app-pwa';
 import { AppLock } from '@/components/pwa/app-lock';
 import { signOutHere } from '@/lib/sign-out';
 
 export interface DashboardShellProps {
-  user: { name: string | null; email: string; isPlatformAdmin: boolean; emailVerified: boolean };
+  user: { name: string | null; email: string; isPlatformAdmin: boolean; emailVerified: boolean; deletionDueAt?: string | null };
   workspace: { id: string; name: string; role: Role };
   workspaces: { id: string; name: string; role: Role }[];
   codeCount: number;
@@ -59,6 +60,27 @@ export function DashboardShell({
         />
 
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-[calc(var(--tabbar-space)+1.5rem)] pt-6 sm:px-6 sm:pt-8 lg:pb-8">
+          {user.deletionDueAt ? (
+            <Alert
+              tone="error"
+              title={`Your account will be deleted on ${new Date(user.deletionDueAt).toUTCString().slice(0, 16)}`}
+              className="mb-5"
+              action={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    const res = await fetch('/api/account', { method: 'POST' });
+                    if (res.ok) window.location.reload();
+                  }}
+                >
+                  Keep my account
+                </Button>
+              }
+            >
+              Your codes keep working until then. Keep the account to cancel, or export your codes first (My QR codes › Export).
+            </Alert>
+          ) : null}
           {maintenanceNote ? (
             <Alert tone="warning" title="Notice from your administrator" className="mb-5">
               {maintenanceNote}

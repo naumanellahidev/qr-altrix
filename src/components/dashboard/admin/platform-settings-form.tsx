@@ -72,7 +72,7 @@ export function PlatformSettingsForm({ initial }: { initial: PlatformSettings })
         <Alert tone="success" title="Expiry is OFF — dynamic codes never expire">
           <span className="flex items-start gap-2">
             <InfinityIcon className="mt-0.5 size-3.5 shrink-0" />
-            This is the default. You can turn expiry on below, and you stay in control of the rules.
+            Off for good: codes on this free service never expire (see How long codes last).
           </span>
         </Alert>
       )}
@@ -149,84 +149,7 @@ export function PlatformSettingsForm({ initial }: { initial: PlatformSettings })
       </Card>
 
       {/* ------------------------------------------------------------- expiry */}
-      <Card className={form.expiryEnabled ? 'border-warning/35 p-4' : 'p-4'}>
-        <SectionHeader
-          title="Expiry policy"
-          description="You decide whether QR codes on this install have a lifetime. Off by default."
-        />
-
-        <div className="space-y-4">
-          <SwitchRow
-            label={
-              <span className="flex items-center gap-1.5">
-                <CalendarClock className="size-3.5" /> Allow QR codes to expire
-              </span>
-            }
-            description="While this is off, no dynamic code can stop working because of its age or inactivity."
-            checked={form.expiryEnabled}
-            onCheckedChange={(checked) => patch({ expiryEnabled: checked })}
-          />
-
-          {form.expiryEnabled ? (
-            <>
-              <Alert tone="warning" title="This affects printed material">
-                A code that expires shows a notice instead of its destination. Posters, menus and packaging already in
-                the world will stop working until the owner extends the code. Set generous limits, and tell your users.
-              </Alert>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field
-                  label="Expire this many days after creation"
-                  help="0 = never expire by age. For example 365 gives every code a one-year life."
-                >
-                  <Input
-                    type="number"
-                    min={0}
-                    max={3650}
-                    value={form.expireAfterDays}
-                    onChange={(event) => patch({ expireAfterDays: Number(event.target.value) || 0 })}
-                  />
-                </Field>
-
-                <Field
-                  label="Expire after this many days with no scans"
-                  help="0 = never expire for inactivity. Useful for clearing out abandoned codes."
-                >
-                  <Input
-                    type="number"
-                    min={0}
-                    max={3650}
-                    value={form.expireInactiveAfterDays}
-                    onChange={(event) => patch({ expireInactiveAfterDays: Number(event.target.value) || 0 })}
-                  />
-                </Field>
-              </div>
-
-              <div className="rounded-xl border border-border p-3.5">
-                <SwitchRow
-                  label="Apply to codes that already exist"
-                  description="Off is safer: only codes created after you switched expiry on are affected. On applies the rule to every code, which can retire old printed codes immediately."
-                  checked={form.expiryAppliesToExisting}
-                  onCheckedChange={(checked) => patch({ expiryAppliesToExisting: checked })}
-                />
-              </div>
-
-              <p className="rounded-xl bg-surface-muted/60 px-3 py-2.5 text-[12.5px] leading-6 text-muted-foreground">
-                <strong className="font-medium text-foreground">Effect:</strong>{' '}
-                {summarizeExpiryPolicy({
-                  enabled: true,
-                  expireAfterDays: form.expireAfterDays,
-                  expireInactiveAfterDays: form.expireInactiveAfterDays,
-                  appliesToExisting: form.expiryAppliesToExisting,
-                  enabledAt: form.expiryEnabledAt,
-                })}{' '}
-                Owners see the expiry date on each code, and nothing is ever deleted — switching this off brings every
-                code straight back.
-              </p>
-            </>
-          ) : null}
-        </div>
-      </Card>
+      {/* Off for good (owner, 5 Dec 2026, /legal/durability): people print these codes; nothing may expire them. */}
 
       {/* ----------------------------------------------------------- security */}
       <Card className="p-4">

@@ -1158,6 +1158,9 @@ export function Builder({
                   ? 'The short link below is what the pattern points at. You can change the destination any time without reprinting — and it will not expire.'
                   : 'This static code holds its content directly, so it works offline and forever.'}
               </p>
+              <a href="/legal/durability" target="_blank" rel="noopener" className="mt-2 text-[12.5px] font-medium text-primary hover:underline">
+                Before you print: how long codes last, and what we promise →
+              </a>
             </div>
 
             {savedLink ? <CopyField label="Short link" value={savedLink} className="mb-4" /> : null}

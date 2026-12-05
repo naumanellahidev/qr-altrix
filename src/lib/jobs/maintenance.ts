@@ -6,7 +6,8 @@ import { logger } from '../logger';
 /**
  * Housekeeping. Deliberately conservative: it removes expired tokens, abandoned
  * anonymous drafts and — only when an admin has set a retention period — old scan rows.
- * It never touches QR codes, because codes do not expire.
+ * It never touches QR codes on its own, because codes do not expire. The only codes that go are those of accounts
+ * whose owners asked to delete them, 30 days later, after two emails (lib/account-deletion).
  */
 export async function runMaintenance(): Promise<{
   draftsRemoved: number;
@@ -17,6 +18,9 @@ export async function runMaintenance(): Promise<{
   const settings = await getSettings();
 
   const drafts = await prisma.anonymousQRDraft.deleteMany({ where: { expiresAt: { lt: now } } });
+  // Accounts whose owners asked to delete them: reminder 3 days ahead, deletion when due (lib/account-deletion).
+  const { runScheduledAccountDeletions } = await import('../account-deletion');
+  await runScheduledAccountDeletions(now).catch((error: Error) => logger.error('account deletions failed', { error: error.message }));
   // Codes visitors made on the public generator: kept 180 days after the last download (admin view).
   await prisma.generatedQRCode.deleteMany({ where: { lastAt: { lt: new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000) } } });
   // Sign-in codes and fingerprint challenges that ran out.

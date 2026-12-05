@@ -29,6 +29,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         email: auth.user.email,
         isPlatformAdmin: auth.user.isPlatformAdmin,
         emailVerified: Boolean(auth.user.emailVerifiedAt),
+        deletionDueAt: auth.user.deletionDueAt?.toISOString() ?? null,
       }}
       workspace={{ id: auth.workspace.id, name: auth.workspace.name, role: auth.role }}
       workspaces={auth.memberships.map((membership) => ({

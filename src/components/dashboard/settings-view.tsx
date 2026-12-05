@@ -670,13 +670,15 @@ export function SettingsView({
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Delete your account?"
-        description="This removes your account, the workspaces you own and all of their QR codes."
-        warning="This cannot be undone, and anyone scanning your printed codes will see an inactive page."
-        confirmLabel="Delete everything"
+        description="Your account, the workspaces you own and all their QR codes are deleted in 30 days. Until then everything keeps working, and signing in lets you keep the account."
+        warning="After 30 days every printed copy of your codes stops working. Their links are never given to anyone else."
+        confirmLabel="Delete in 30 days"
         destructive
         requireText="DELETE"
         extra={
-          user.hasPassword ? (
+          <>
+          <LiveCodesNotice open={deleteOpen} />
+          {user.hasPassword ? (
             <Field label="Confirm with your password" htmlFor="delete-password">
               <Input
                 id="delete-password"
@@ -686,7 +688,8 @@ export function SettingsView({
                 autoComplete="current-password"
               />
             </Field>
-          ) : null
+          ) : null}
+          </>
         }
         onConfirm={async () => {
           const response = await fetch('/api/account', {
@@ -699,10 +702,50 @@ export function SettingsView({
             toast.error(payload.error ?? 'Could not delete the account');
             return;
           }
+          toast.success('Your account will be deleted in 30 days. Sign in before then to keep it.');
           window.location.href = '/';
         }}
       />
 
     </Tabs>
+  );
+}
+
+/** Before an account is deleted: the codes that are probably printed (scanned in the last 30 days), and an export. */
+function LiveCodesNotice({ open }: { open: boolean }) {
+  const [codes, setCodes] = React.useState<{ id: string; name: string; link: string | null; scans: number }[] | null>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    void fetch('/api/account', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d: { liveCodes?: { id: string; name: string; link: string | null; scans: number }[] }) => setCodes(d.liveCodes ?? []))
+      .catch(() => setCodes([]));
+  }, [open]);
+  if (!codes) return null;
+  return (
+    <div className="space-y-2 rounded-lg border border-border p-3 text-[12.5px]">
+      {codes.length ? (
+        <>
+          <p className="font-medium text-destructive">
+            {codes.length} code{codes.length === 1 ? ' was' : 's were'} scanned in the last 30 days — probably printed:
+          </p>
+          <ul className="max-h-32 space-y-0.5 overflow-auto">
+            {codes.map((c) => (
+              <li key={c.id} className="flex justify-between gap-2">
+                <span className="truncate">{c.name}</span>
+                <span className="shrink-0 text-muted-foreground">{c.scans} scans</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-muted-foreground">None of your codes was scanned in the last 30 days.</p>
+      )}
+      <p>
+        Keep a copy first:{' '}
+        <a className="font-medium text-primary hover:underline" href="/api/v1/qr/export?format=csv" download>CSV</a>{' · '}
+        <a className="font-medium text-primary hover:underline" href="/api/v1/qr/export?format=json" download>JSON</a>
+      </p>
+    </div>
   );
 }

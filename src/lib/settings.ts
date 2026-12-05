@@ -100,7 +100,9 @@ export async function getSettings(): Promise<PlatformSettings> {
   try {
     const row = await prisma.systemSetting.findUnique({ where: { key: SETTINGS_KEY } });
     const stored = (row?.value as Partial<PlatformSettings> | undefined) ?? {};
-    const value: PlatformSettings = { ...base, ...stored };
+    // Codes never expire on a free service people print on (owner, 5 Dec 2026, /legal/durability): the expiry
+    // policy stays off whatever is stored.
+    const value: PlatformSettings = { ...base, ...stored, expiryEnabled: false, expiryEnabledAt: null };
     cache = { value, expiresAt: Date.now() + CACHE_MS };
     return value;
   } catch (error) {

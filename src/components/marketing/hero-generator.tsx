@@ -319,6 +319,10 @@ export function HeroGenerator({
           )}
           </div>
 
+          <a href="/legal/durability" className="block text-[12px] font-medium text-primary hover:underline">
+            Before you print: how long codes last →
+          </a>
+
           <ul className="space-y-1.5 text-[12px] leading-5 text-muted-foreground">
             <li className="flex gap-1.5">
               <Sparkles className="mt-0.5 size-3 shrink-0 text-primary" />

@@ -130,6 +130,26 @@ export function loginCodeEmail(email: string, code: string, minutes: number): Ma
   };
 }
 
+export function accountDeletionEmail(email: string, dueAt: Date, liveCodes: number, reminder = false): MailMessage {
+  const date = dueAt.toUTCString().slice(0, 16);
+  const login = `${env.appUrl}/login`;
+  const codes = liveCodes
+    ? `${liveCodes} of your codes were scanned in the last 30 days, so they are probably printed somewhere. They keep working until ${escapeHtml(date)} and stop after that.`
+    : 'Your codes keep working until then and stop after that.';
+  return {
+    to: email,
+    subject: reminder ? `Your ${env.appName} account is deleted in 3 days` : `Your ${env.appName} account will be deleted on ${date}`,
+    html: layout({
+      heading: reminder ? 'Your account is deleted in 3 days' : 'Your account is scheduled for deletion',
+      body: `${codes} Changed your mind? Just sign in before ${escapeHtml(date)} and press “Keep my account”. Want a copy first? Sign in and use My QR codes › Export.`,
+      cta: { label: 'Sign in to keep my account', url: login },
+      footnote: 'Short links are never given to anyone else, even after the account is gone.',
+    }),
+    text: `${codes}
+To keep your account, sign in before ${date}: ${login}`,
+  };
+}
+
 export function passwordResetEmail(email: string, token: string): MailMessage {
   const url = `${env.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
   return {

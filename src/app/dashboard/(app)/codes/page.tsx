@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
 import { can, isFolderScoped } from '@/lib/rbac';
@@ -92,13 +92,26 @@ export default async function CodesPage({
         description="Every code you own. Dynamic codes stay editable and keep working — nothing here expires on its own."
         breadcrumbs={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'My QR codes' }]}
         actions={
-          can(auth.role, 'qr.create') ? (
-            <Button asChild variant="brand">
-              <Link href="/dashboard/new">
-                <Plus /> New QR code
-              </Link>
+          <div className="flex flex-wrap gap-2">
+            {/* Every code with its printed link, destination and scans: the user's own backup. */}
+            <Button asChild variant="outline">
+              <a href="/api/v1/qr/export?format=csv" download>
+                <Download /> Export CSV
+              </a>
             </Button>
-          ) : null
+            <Button asChild variant="outline" className="hidden sm:inline-flex">
+              <a href="/api/v1/qr/export?format=json" download>
+                <Download /> JSON
+              </a>
+            </Button>
+            {can(auth.role, 'qr.create') ? (
+              <Button asChild variant="brand">
+                <Link href="/dashboard/new">
+                  <Plus /> New QR code
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
