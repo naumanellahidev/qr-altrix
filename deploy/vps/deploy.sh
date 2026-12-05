@@ -39,49 +39,55 @@ CUR=$(cat "$BASE/deployed_sha" 2>/dev/null || true)
 if [ "$NEW" = "$CUR" ] && [ "${1:-}" != "--force" ]; then
   exit 0
 fi
+# A commit that already failed is not rebuilt every minute; push a fix or run with --force.
+if [ "$NEW" = "$(cat "$BASE/failed_sha" 2>/dev/null || true)" ] && [ "${1:-}" != "--force" ]; then
+  exit 0
+fi
 
-{
-  echo "=== $(date -Is) deploying $NEW (was ${CUR:-none})"
+# Log everything from here on. Not a `{ … } >> log || …` group: bash ignores `set -e` inside such a group, so a
+# failed image build carried on and was reported "done" while the old containers kept running (5 Dec 2026).
+exec >> "$LOG" 2>&1
+trap 'echo "=== $(date -Is) FAILED $NEW at line $LINENO — previous containers left running"; echo "$NEW" > "$BASE/failed_sha"' ERR
 
-  git reset -q --hard "origin/$BRANCH"
-  # Keep node_modules (build cache) but drop everything else untracked, then put the
-  # environment and backups back — they live outside the tree on purpose.
-  git clean -qfdx -e node_modules
-  cp "$BASE/.env" "$BASE/repo/.env"
-  ln -sfn "$BASE/backups" "$BASE/repo/backups"
+echo "=== $(date -Is) deploying $NEW (was ${CUR:-none})"
 
-  COMPOSE="docker compose -p $PROJECT -f $COMPOSE_FILE"
+git reset -q --hard "origin/$BRANCH"
+# Keep node_modules (build cache) but drop everything else untracked, then put the
+# environment and backups back — they live outside the tree on purpose.
+git clean -qfdx -e node_modules
+cp "$BASE/.env" "$BASE/repo/.env"
+ln -sfn "$BASE/backups" "$BASE/repo/backups"
 
-  $COMPOSE up -d --build
-  # Migrations are additive and idempotent, so they run on every deploy.
-  $COMPOSE exec -T app npx prisma migrate deploy
+COMPOSE="docker compose -p $PROJECT -f $COMPOSE_FILE"
 
-  echo "--- waiting for health"
-  for attempt in $(seq 1 30); do
-    if curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; then
-      echo "--- healthy after ${attempt}0s or less"
-      break
-    fi
-    if [ "$attempt" = "30" ]; then
-      echo "!!! health check never passed — leaving containers up for inspection"
-      exit 1
-    fi
-    sleep 5
-  done
+$COMPOSE up -d --build
+# Migrations are additive and idempotent, so they run on every deploy.
+$COMPOSE exec -T app npx prisma migrate deploy
 
-  # Warm the homepage once: the lazily hydrated generator resolves its module on the
-  # first server render, so every visitor after this one gets it inline in the HTML.
-  curl -fsS --max-time 30 -o /dev/null "${HEALTH_URL%/api/health}/" || true
+echo "--- waiting for health"
+for attempt in $(seq 1 30); do
+  if curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; then
+    echo "--- healthy after ${attempt}0s or less"
+    break
+  fi
+  if [ "$attempt" = "30" ]; then
+    echo "!!! health check never passed — leaving containers up for inspection"
+    echo "=== $(date -Is) FAILED $NEW (health)"; echo "$NEW" > "$BASE/failed_sha"
+    exit 1
+  fi
+  sleep 5
+done
 
-  # Tell IndexNow engines (Bing, Yandex…) about new or changed public pages. Needs
-  # INDEXNOW_KEY in the .env; skips quietly without it and never fails a deploy.
-  $COMPOSE exec -T app node scripts/indexnow.mjs || true
+# Warm the homepage once: the lazily hydrated generator resolves its module on the
+# first server render, so every visitor after this one gets it inline in the HTML.
+curl -fsS --max-time 30 -o /dev/null "${HEALTH_URL%/api/health}/" || true
 
-  echo "$NEW" > "$BASE/deployed_sha"
-  docker image prune -f --filter 'until=168h' >/dev/null 2>&1 || true
+# Tell IndexNow engines (Bing, Yandex…) about new or changed public pages. Needs
+# INDEXNOW_KEY in the .env; skips quietly without it and never fails a deploy.
+$COMPOSE exec -T app node scripts/indexnow.mjs || true
 
-  echo "=== $(date -Is) done $NEW"
-} >> "$LOG" 2>&1 || {
-  echo "=== $(date -Is) FAILED $NEW" >> "$LOG"
-  exit 1
-}
+echo "$NEW" > "$BASE/deployed_sha"
+docker image prune -f --filter 'until=168h' >/dev/null 2>&1 || true
+
+echo "=== $(date -Is) done $NEW"
+rm -f "$BASE/failed_sha"
