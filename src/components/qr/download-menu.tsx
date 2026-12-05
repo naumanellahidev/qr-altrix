@@ -24,6 +24,8 @@ export interface DownloadRequest {
   kind?: 'STATIC' | 'DYNAMIC';
   /** Existing saved code — the server then re-renders from the database. */
   qrCodeId?: string;
+  /** Public generator: the QR type, recorded for the admin with the page and referrer. */
+  qrType?: string;
 }
 
 const SIZES = [
@@ -37,7 +39,11 @@ export async function downloadQrFile(request: DownloadRequest & { format: Export
   const response = await fetch('/api/render', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(request),
+    body: JSON.stringify(
+      request.qrCodeId
+        ? request
+        : { ...request, source: window.location.pathname, ref: document.referrer || undefined },
+    ),
   });
 
   if (!response.ok) {

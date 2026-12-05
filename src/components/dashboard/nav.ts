@@ -56,6 +56,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: '/admin/users', label: 'Users', icon: 'Users' },
   { href: '/admin/workspaces', label: 'Workspaces', icon: 'Building2' },
   { href: '/admin/codes', label: 'All QR codes', icon: 'QrCode' },
+  { href: '/admin/visitor-codes', label: 'Visitor QR codes', icon: 'Globe' },
   { href: '/admin/abuse', label: 'Abuse reports', icon: 'Flag' },
   { href: '/admin/system', label: 'System & queue', icon: 'Server' },
   { href: '/admin/settings', label: 'Platform settings', icon: 'SlidersHorizontal' },

@@ -227,6 +227,7 @@ export async function createQrCode(input: CreateQrInput, ctx: QrServiceContext):
     data: {
       workspaceId: ctx.workspaceId,
       creatorId: ctx.userId ?? null,
+      createdVia: ctx.source ?? 'dashboard',
       folderId: input.folderId ?? null,
       name: input.name.trim(),
       kind: input.kind,

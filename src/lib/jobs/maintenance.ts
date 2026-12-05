@@ -17,6 +17,11 @@ export async function runMaintenance(): Promise<{
   const settings = await getSettings();
 
   const drafts = await prisma.anonymousQRDraft.deleteMany({ where: { expiresAt: { lt: now } } });
+  // Codes visitors made on the public generator: kept 180 days after the last download (admin view).
+  await prisma.generatedQRCode.deleteMany({ where: { lastAt: { lt: new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000) } } });
+  // Sign-in codes and fingerprint challenges that ran out.
+  await prisma.loginCode.deleteMany({ where: { OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null } }] } });
+  await prisma.webauthnChallenge.deleteMany({ where: { expiresAt: { lt: now } } });
 
   const [resets, verifications] = await Promise.all([
     prisma.passwordResetToken.deleteMany({

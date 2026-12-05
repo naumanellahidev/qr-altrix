@@ -15,6 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyState } from '@/components/ui/feedback';
 import { Alert } from '@/components/ui/feedback';
 import { CodeActions } from '@/components/dashboard/admin/row-actions';
+import { Destination, QrThumb, ViaBadge, formatWhen } from '@/components/dashboard/admin/qr-data';
+import { maskContent } from '@/lib/qr/mask';
 import { AdminSearch } from '@/components/dashboard/admin/admin-search';
 
 export const metadata: Metadata = { title: 'All QR codes' };
@@ -25,7 +27,8 @@ export default async function AdminCodesPage({
 }: {
   searchParams: Promise<{ q?: string; page?: string; state?: string }>;
 }) {
-  await requirePlatformAdmin();
+  const admin = await requirePlatformAdmin();
+  const tz = admin.user.timezone || 'UTC';
   const query = await searchParams;
 
   const page = Math.max(1, Number(query.page ?? '1') || 1);
@@ -39,6 +42,8 @@ export default async function AdminCodesPage({
             { name: { contains: search, mode: 'insensitive' as const } },
             { shortCode: { contains: search, mode: 'insensitive' as const } },
             { slug: { contains: search, mode: 'insensitive' as const } },
+            { creator: { email: { contains: search, mode: 'insensitive' as const } } },
+            { workspace: { name: { contains: search, mode: 'insensitive' as const } } },
           ],
         }
       : {}),
@@ -55,6 +60,8 @@ export default async function AdminCodesPage({
       take: perPage,
       include: {
         customDomain: { select: { host: true, status: true } },
+        design: true,
+        creator: { select: { email: true } },
         workspace: { select: { id: true, name: true, owner: { select: { email: true } } } },
       },
     }),
@@ -83,7 +90,7 @@ export default async function AdminCodesPage({
           </div>
         }
       >
-        <AdminSearch basePath="/admin/codes" placeholder="Search by name, short code or slug" />
+        <AdminSearch basePath="/admin/codes" placeholder="Search by name, short code, slug, email or workspace" />
       </PageHeader>
 
       <Alert tone="info" className="mb-4">
@@ -99,8 +106,9 @@ export default async function AdminCodesPage({
             <TableHeader>
               <TableRow>
                 <TableHead>Code</TableHead>
-                <TableHead className="hidden md:table-cell">Workspace</TableHead>
+                <TableHead className="hidden md:table-cell">Made by</TableHead>
                 <TableHead className="hidden lg:table-cell">Destination</TableHead>
+                <TableHead className="hidden xl:table-cell">Created</TableHead>
                 <TableHead className="text-right">Scans</TableHead>
                 <TableHead>State</TableHead>
                 <TableHead className="w-24" />
@@ -109,22 +117,34 @@ export default async function AdminCodesPage({
             <TableBody>
               {codes.map((qr) => {
                 const def = getTypeDef(qr.type);
-                const payload = encodedPayloadFor(qr);
-                const destination = (qr.content as Record<string, unknown>).url;
+                const content = maskContent(qr.content);
+                const payload = encodedPayloadFor({ ...qr, content });
+                const destination = content.url;
                 return (
                   <TableRow key={qr.id}>
                     <TableCell>
-                      <p className="text-[13.5px] font-medium">{qr.name}</p>
+                      <Link href={`/admin/codes/${qr.id}`} className="flex items-center gap-3">
+                      <QrThumb data={payload} design={qr.design} id={qr.id} size={52} />
+                      <span className="min-w-0">
+                      <p className="text-[13.5px] font-medium hover:underline">{qr.name}</p>
                       <p className="text-[12px] text-muted-foreground">
                         {def?.label ?? qr.type} · {qr.kind === 'DYNAMIC' ? shortLinkFor(qr).replace(/^https?:\/\//, '') : 'static'}
                       </p>
+                      </span>
+                      </Link>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
-                      <p className="text-[13px]">{qr.workspace.name}</p>
-                      <p className="text-[11.5px] text-muted-foreground">{qr.workspace.owner?.email}</p>
+                      <p className="text-[13px]">{qr.creator?.email ?? qr.workspace.owner?.email}</p>
+                      <p className="mb-1 text-[11.5px] text-muted-foreground">{qr.workspace.name}</p>
+                      <ViaBadge via={qr.createdVia} />
                     </TableCell>
-                    <TableCell className="hidden max-w-[18rem] truncate text-[12.5px] text-muted-foreground lg:table-cell">
-                      {typeof destination === 'string' ? destination : payload.slice(0, 60)}
+                    <TableCell className="hidden max-w-[20rem] text-[12.5px] lg:table-cell">
+                      <span className="line-clamp-3">
+                        <Destination text={typeof destination === 'string' ? destination : payload} />
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-[12px] text-muted-foreground xl:table-cell">
+                      {formatWhen(qr.createdAt, tz)}
                     </TableCell>
                     <TableCell className="text-right text-[13px] tabular-nums">{compactNumber(qr.scanCount)}</TableCell>
                     <TableCell>

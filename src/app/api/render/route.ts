@@ -10,6 +10,7 @@ import { rateLimit, rateLimitHeaders } from '@/lib/rate-limit';
 import { fail, fileResponse, readJson, tooMany, withApi } from '@/lib/api/respond';
 import { ipKey } from '@/lib/api/actor';
 import { logActivity } from '@/lib/audit';
+import { recordGeneratedCode } from '@/lib/generated-codes';
 
 const bodySchema = z.object({
   data: z.string().max(4000).optional(),
@@ -19,6 +20,10 @@ const bodySchema = z.object({
   name: z.string().max(120).optional(),
   kind: z.enum(['STATIC', 'DYNAMIC']).optional(),
   qrCodeId: z.string().cuid().optional(),
+  // public generator: what kind of code, the page it was made on, where the visitor came from (admin view)
+  qrType: z.string().max(40).optional(),
+  source: z.string().max(300).optional(),
+  ref: z.string().max(500).optional(),
 });
 
 /**
@@ -94,6 +99,18 @@ export const POST = withApi(async (request: Request) => {
     format: body.format,
     size: body.size,
     filenameBase: body.name?.trim() || 'qr-altrix',
+  });
+
+  await recordGeneratedCode({
+    headers: request.headers,
+    data,
+    format: body.format,
+    qrType: body.qrType,
+    name: body.name,
+    design: body.design,
+    source: body.source,
+    ref: body.ref,
+    userId: auth?.user.id ?? null,
   });
 
   return fileResponse(result.body, { contentType: result.contentType, filename: result.filename });

@@ -295,6 +295,7 @@ export function HeroGenerator({
                 data: payload,
                 design: draft.design,
                 kind: draft.kind,
+                qrType: draft.type,
                 name: draft.name || def?.label || 'qr-altrix',
               }}
               disabled={!complete}

@@ -362,6 +362,8 @@ model QRCode {
   workspaceId String
   folderId    String?
   creatorId   String?
+  /// How the code was made: dashboard, api, bulk or homepage (owner's admin view, 5 Dec 2026).
+  createdVia  String?
   name        String
   kind        QrKind
   type        QrType
@@ -694,6 +696,36 @@ model SystemSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+/// A code made on the public generator and downloaded, by a visitor or a signed-in person (owner, 5 Dec 2026:
+/// the admin sees every QR made). One row per visitor and content; more downloads count up. Kept 180 days.
+model GeneratedQRCode {
+  id         String   @id @default(cuid())
+  visitorId  String
+  dataHash   String
+  data       String
+  qrType     String?
+  name       String?
+  design     Json?
+  formats    String
+  downloads  Int      @default(1)
+  sourcePath String?
+  referrer   String?
+  country    String?
+  region     String?
+  city       String?
+  deviceType String?
+  browser    String?
+  os         String?
+  language   String?
+  userId     String?
+  createdAt  DateTime @default(now())
+  lastAt     DateTime @default(now())
+
+  @@unique([visitorId, dataHash])
+  @@index([lastAt])
+  @@index([createdAt])
 }
 
 model AnonymousQRDraft {

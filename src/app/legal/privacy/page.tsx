@@ -49,6 +49,13 @@ export default async function PrivacyPage() {
               ],
             },
             {
+              heading: 'If you make a QR code without an account',
+              body: [
+                'When you download a code from the public generator we keep a record of it so the service can be run and protected from abuse: what the code contains (a Wi-Fi password is replaced by dots and never stored), its type and design, the formats you downloaded, the page you made it on, the website you came from, and the country, region, city, device type, browser, operating system and language reported for your visit.',
+                'Your address is not stored: a one-way hash of it and your browser lets us count repeat downloads of the same code. These records are deleted 180 days after the last download.',
+              ],
+            },
+            {
               heading: 'If you scan somebody’s QR code',
               body: [
                 'For dynamic codes we record the scan so the owner can measure their campaign. That record contains: the time, the country, region and city reported by the operator’s proxy or CDN, your device type, browser and operating system, your browser’s preferred language, the referring host if any, and the UTM parameters on the link.',
