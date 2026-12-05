@@ -7,6 +7,16 @@ import type { QrDesign } from '@/lib/qr/types';
 import { cn } from '@/lib/utils';
 import { useBranding } from '@/components/qr/branding-context';
 
+/**
+ * Each preview on a page gets its own SVG ids. With a shared id, the logo's clip circle (and gradients) of one
+ * preview were taken from another one drawn with a different frame, so the logo looked cut or white and changed
+ * with every frame (owner, 5 Dec 2026).
+ */
+function useSvgIdPrefix(base: string): string {
+  const id = React.useId();
+  return `${base}${id.replace(/[^a-zA-Z0-9]/g, '')}`;
+}
+
 export interface QrPreviewProps {
   /** The exact string that will be encoded. */
   data: string;
@@ -36,15 +46,16 @@ export function QrPreview({
   // same line the download will.
   const contextBranding = useBranding();
   const branding = bare ? null : contextBranding;
+  const idPrefix = useSvgIdPrefix('qap');
   const result = React.useMemo(() => {
     if (!data || data.trim() === '') return { kind: 'empty' as const };
     try {
-      const rendered = renderQr(data, design, { size, bare, idPrefix: 'qap', branding });
+      const rendered = renderQr(data, design, { size, bare, idPrefix, branding });
       return { kind: 'ok' as const, rendered };
     } catch (error) {
       return { kind: 'error' as const, message: (error as Error).message };
     }
-  }, [data, design, size, bare, branding]);
+  }, [data, design, size, bare, branding, idPrefix]);
 
   React.useEffect(() => {
     if (result.kind === 'ok') onRender?.({ moduleCount: result.rendered.moduleCount });
@@ -109,14 +120,15 @@ export function QrThumb({
   size?: number;
   className?: string;
 }) {
+  const idPrefix = useSvgIdPrefix('qat');
   const svg = React.useMemo(() => {
     if (!data) return null;
     try {
-      return renderQr(data, { ...design, frame: 'none', ctaText: null, margin: 1 }, { size: size * 2, bare: true }).svg;
+      return renderQr(data, { ...design, frame: 'none', ctaText: null, margin: 1 }, { size: size * 2, bare: true, idPrefix }).svg;
     } catch {
       return null;
     }
-  }, [data, design, size]);
+  }, [data, design, size, idPrefix]);
 
   if (!svg) {
     return (
