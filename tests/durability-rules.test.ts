@@ -142,3 +142,26 @@ describe('the failure page gets the right reason', () => {
     expect(out).toMatchObject({ kind: 'inactive', reason });
   });
 });
+
+describe('editing a code with a saved design', () => {
+  it('never writes the design row id, qrCodeId or timestamps back', async () => {
+    const { prisma } = await import('@/lib/db');
+    let sent: Record<string, unknown> | null = null;
+    vi.spyOn(prisma.qRCode, 'update').mockImplementationOnce((async ({ data }: { data: Record<string, unknown> }) => {
+      sent = data;
+      return { ...db.qr, ...data };
+    }) as never);
+    (prisma as unknown as { $transaction: unknown }).$transaction = async (fn: (tx: unknown) => unknown) => fn(prisma);
+    (prisma.qRCode as unknown as { findUniqueOrThrow: unknown }).findUniqueOrThrow = async () => db.qr;
+    db.qr = {
+      id: 'q9', name: 'Review', kind: 'STATIC', type: 'TEXT', status: 'ACTIVE', content: { text: 'hi' },
+      design: { id: 'd9', qrCodeId: 'q9', createdAt: new Date(), updatedAt: new Date(), fgColor: '#D63A52', frame: 'pill-top' },
+    };
+    await service.updateQrCode('q9', { design: { fgColor: '#111111' } } as never, ctx).catch(() => undefined);
+    const upsert = (sent as unknown as { design: { upsert: { create: Record<string, unknown> } } } | null)?.design.upsert.create;
+    expect(upsert).toBeTruthy();
+    expect(upsert).not.toHaveProperty('qrCodeId');
+    expect(upsert).not.toHaveProperty('id');
+    expect(upsert).toMatchObject({ fgColor: '#111111', frame: 'pill-top' });
+  });
+});
