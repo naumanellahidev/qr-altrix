@@ -1,28 +1,47 @@
-'use client';
+"use client";
 
-import * as React from 'react';
+import * as React from "react";
 import {
-  Blend, Frame, ImagePlus, Palette, Settings2, Shapes, Sparkles, Trash2, Upload, X,
-} from 'lucide-react';
-import { renderShapeSwatch } from '@/lib/qr/render';
+  Blend,
+  Frame,
+  ImagePlus,
+  Palette,
+  Settings2,
+  Shapes,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { renderShapeSwatch } from "@/lib/qr/render";
 import {
-  BODY_SHAPES, COLOR_PRESETS, EYE_BALL_SHAPES, EYE_FRAME_SHAPES, FRAME_PRESETS, LOGO_PRESETS,
+  BODY_SHAPES,
+  COLOR_PRESETS,
+  EYE_BALL_SHAPES,
+  EYE_FRAME_SHAPES,
+  FRAME_PRESETS,
+  LOGO_PRESETS,
   logoPresetDataUri,
-} from '@/lib/qr/presets';
-import type { QrDesign } from '@/lib/qr/types';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Field } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { SliderField } from '@/components/ui/slider';
-import { SwitchRow } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { InfoHint } from '@/components/ui/tooltip';
-import { ColorInput } from '@/components/qr/color-input';
-import { toast } from 'sonner';
-import { fill, useGeneratorCopy } from '@/components/qr/generator-copy';
-
+} from "@/lib/qr/presets";
+import type { QrDesign } from "@/lib/qr/types";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SliderField } from "@/components/ui/slider";
+import { SwitchRow } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { InfoHint } from "@/components/ui/tooltip";
+import { ColorInput } from "@/components/qr/color-input";
+import { toast } from "sonner";
+import { fill, useGeneratorCopy } from "@/components/qr/generator-copy";
 
 export interface DesignEditorProps {
   design: QrDesign;
@@ -36,11 +55,28 @@ export interface DesignEditorProps {
 }
 
 /** A small sample of one shape setting, drawn with the renderer's own path builders. */
-function ShapeSwatch({ design, patch, selected }: { design: QrDesign; patch: Partial<QrDesign>; selected: boolean }) {
-  const kind = patch.bodyShape ? 'body' : patch.eyeFrameShape ? 'eyeFrame' : 'eyeBall';
-  const shape = (patch.bodyShape ?? patch.eyeFrameShape ?? patch.eyeBallShape) as string;
-  const color = selected ? design.fgColor : '#334155';
-  const svg = React.useMemo(() => renderShapeSwatch(kind, shape, color), [kind, shape, color]);
+function ShapeSwatch({
+  design,
+  patch,
+  selected,
+}: {
+  design: QrDesign;
+  patch: Partial<QrDesign>;
+  selected: boolean;
+}) {
+  const kind = patch.bodyShape
+    ? "body"
+    : patch.eyeFrameShape
+      ? "eyeFrame"
+      : "eyeBall";
+  const shape = (patch.bodyShape ??
+    patch.eyeFrameShape ??
+    patch.eyeBallShape) as string;
+  const color = selected ? design.fgColor : "#334155";
+  const svg = React.useMemo(
+    () => renderShapeSwatch(kind, shape, color),
+    [kind, shape, color],
+  );
 
   return (
     <span
@@ -65,7 +101,12 @@ function OptionGrid<T extends string>({
 }) {
   const { t } = useGeneratorCopy();
   return (
-    <div className={cn('grid gap-2', columns === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
+    <div
+      className={cn(
+        "grid gap-2",
+        columns === 4 ? "grid-cols-4" : "grid-cols-3",
+      )}
+    >
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -76,17 +117,17 @@ function OptionGrid<T extends string>({
             aria-pressed={selected}
             title={t(option.label)}
             className={cn(
-              'group flex flex-col items-center gap-1.5 rounded-xl border p-2 transition-all',
+              "group flex flex-col items-center gap-1.5 rounded-xl border p-2 transition-all",
               selected
-                ? 'border-primary bg-primary-soft/70 shadow-soft'
-                : 'border-border bg-surface hover:border-primary/40 hover:bg-surface-muted',
+                ? "border-primary bg-primary-soft/70 shadow-soft"
+                : "border-border bg-surface hover:border-primary/40 hover:bg-surface-muted",
             )}
           >
             {renderSwatch(option.value, selected)}
             <span
               className={cn(
-                'line-clamp-1 text-[10.5px] leading-3',
-                selected ? 'font-medium text-primary' : 'text-muted-foreground',
+                "line-clamp-1 text-[10.5px] leading-3",
+                selected ? "font-medium text-primary" : "text-muted-foreground",
               )}
             >
               {t(option.label)}
@@ -99,9 +140,16 @@ function OptionGrid<T extends string>({
 }
 
 const TAB =
-  'min-w-0 flex-1 flex-col gap-1 px-1 py-1.5 text-[11.5px] sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-[13.5px]';
+  "min-w-0 flex-1 flex-col gap-1 px-1 py-1.5 text-[11.5px] sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-[13.5px]";
 
-export function DesignEditor({ design, onChange, uploadLogo, brandColors, className, compact }: DesignEditorProps) {
+export function DesignEditor({
+  design,
+  onChange,
+  uploadLogo,
+  brandColors,
+  className,
+  compact,
+}: DesignEditorProps) {
   const { copy, t } = useGeneratorCopy();
   const c = copy.design;
   const [uploading, setUploading] = React.useState(false);
@@ -132,13 +180,13 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
         });
         onChange({ logoUrl: dataUri, logoPreset: null });
       }
-      if (design.logoShape === 'none') onChange({ logoShape: 'rounded' });
+      if (design.logoShape === "none") onChange({ logoShape: "rounded" });
       toast.success(c.logoAdded);
     } catch (error) {
       toast.error((error as Error).message);
     } finally {
       setUploading(false);
-      if (fileRef.current) fileRef.current.value = '';
+      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -152,10 +200,11 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
     return Array.from(groups.entries());
   }, []);
 
-  const activeFrame = FRAME_PRESETS.find((f) => f.id === design.frame) ?? FRAME_PRESETS[0];
+  const activeFrame =
+    FRAME_PRESETS.find((f) => f.id === design.frame) ?? FRAME_PRESETS[0];
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn("space-y-4", className)}>
       <Tabs defaultValue="shape">
         <TabsList className="w-full justify-start overflow-x-auto">
           {/* On a phone each tab stacks its icon over its label, so all five fit in one row. */}
@@ -185,7 +234,11 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
               value={design.bodyShape}
               onSelect={(bodyShape) => onChange({ bodyShape })}
               renderSwatch={(option, selected) => (
-                <ShapeSwatch design={design} patch={{ bodyShape: option }} selected={selected} />
+                <ShapeSwatch
+                  design={design}
+                  patch={{ bodyShape: option }}
+                  selected={selected}
+                />
               )}
             />
           </div>
@@ -200,7 +253,11 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
               value={design.eyeFrameShape}
               onSelect={(eyeFrameShape) => onChange({ eyeFrameShape })}
               renderSwatch={(option, selected) => (
-                <ShapeSwatch design={design} patch={{ eyeFrameShape: option }} selected={selected} />
+                <ShapeSwatch
+                  design={design}
+                  patch={{ eyeFrameShape: option }}
+                  selected={selected}
+                />
               )}
             />
           </div>
@@ -212,7 +269,11 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
               value={design.eyeBallShape}
               onSelect={(eyeBallShape) => onChange({ eyeBallShape })}
               renderSwatch={(option, selected) => (
-                <ShapeSwatch design={design} patch={{ eyeBallShape: option }} selected={selected} />
+                <ShapeSwatch
+                  design={design}
+                  patch={{ eyeBallShape: option }}
+                  selected={selected}
+                />
               )}
             />
           </div>
@@ -242,11 +303,11 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
                     })
                   }
                   className={cn(
-                    'flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-[12px] transition-all hover:shadow-soft',
+                    "flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-[12px] transition-all hover:shadow-soft",
                     design.fgColor.toUpperCase() === preset.fg.toUpperCase() &&
                       design.bgColor.toUpperCase() === preset.bg.toUpperCase()
-                      ? 'border-primary bg-primary-soft text-primary-soft-foreground'
-                      : 'border-border bg-surface',
+                      ? "border-primary bg-primary-soft text-primary-soft-foreground"
+                      : "border-border bg-surface",
                   )}
                 >
                   <span
@@ -276,7 +337,9 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
                     className="size-8 rounded-lg border border-border shadow-soft transition-transform hover:scale-105"
                     style={{ background: color }}
                   >
-                    <span className="sr-only">{fill(c.useColour, { colour: color })}</span>
+                    <span className="sr-only">
+                      {fill(c.useColour, { colour: color })}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -307,7 +370,9 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
               }
               description={c.gradientHint}
               checked={design.gradientEnabled}
-              onCheckedChange={(gradientEnabled) => onChange({ gradientEnabled })}
+              onCheckedChange={(gradientEnabled) =>
+                onChange({ gradientEnabled })
+              }
             />
             {design.gradientEnabled ? (
               <div className="space-y-3 pt-1">
@@ -317,13 +382,21 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
                     value={design.gradientFrom}
                     onChange={(gradientFrom) => onChange({ gradientFrom })}
                   />
-                  <ColorInput label={c.to} value={design.gradientTo} onChange={(gradientTo) => onChange({ gradientTo })} />
+                  <ColorInput
+                    label={c.to}
+                    value={design.gradientTo}
+                    onChange={(gradientTo) => onChange({ gradientTo })}
+                  />
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label={c.type}>
                     <Select
                       value={design.gradientType}
-                      onValueChange={(value) => onChange({ gradientType: value as QrDesign['gradientType'] })}
+                      onValueChange={(value) =>
+                        onChange({
+                          gradientType: value as QrDesign["gradientType"],
+                        })
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -334,11 +407,13 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
                       </SelectContent>
                     </Select>
                   </Field>
-                  {design.gradientType === 'linear' ? (
+                  {design.gradientType === "linear" ? (
                     <SliderField
                       label={c.angle}
                       value={design.gradientRotation}
-                      onChange={(gradientRotation) => onChange({ gradientRotation })}
+                      onChange={(gradientRotation) =>
+                        onChange({ gradientRotation })
+                      }
                       min={0}
                       max={360}
                       suffix="°"
@@ -365,7 +440,9 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
           </div>
 
           <details className="group rounded-xl border border-border bg-surface p-3.5">
-            <summary className="cursor-pointer text-[13px] font-medium">{c.cornersSeparately}</summary>
+            <summary className="cursor-pointer text-[13px] font-medium">
+              {c.cornersSeparately}
+            </summary>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <ColorInput
                 label={c.cornerFrame}
@@ -400,7 +477,12 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
               className="hidden"
               onChange={(event) => void handleLogoFile(event.target.files?.[0])}
             />
-            <Button type="button" variant="outline" loading={uploading} onClick={() => fileRef.current?.click()}>
+            <Button
+              type="button"
+              variant="outline"
+              loading={uploading}
+              onClick={() => fileRef.current?.click()}
+            >
               <Upload /> {c.uploadLogo}
             </Button>
             {design.logoUrl || design.logoPreset ? (
@@ -408,12 +490,20 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
                 type="button"
                 variant="ghost"
                 className="text-muted-foreground"
-                onClick={() => onChange({ logoUrl: null, logoPreset: null, logoShape: 'none' })}
+                onClick={() =>
+                  onChange({
+                    logoUrl: null,
+                    logoPreset: null,
+                    logoShape: "none",
+                  })
+                }
               >
                 <Trash2 /> {c.removeLogo}
               </Button>
             ) : null}
-            <span className="text-[12px] text-muted-foreground">{c.logoFormats}</span>
+            <span className="text-[12px] text-muted-foreground">
+              {c.logoFormats}
+            </span>
           </div>
 
           <div className="space-y-2">
@@ -430,14 +520,18 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
                       onChange({
                         logoPreset: selected ? null : preset.id,
                         logoUrl: null,
-                        logoShape: selected ? 'none' : design.logoShape === 'none' ? 'circle' : design.logoShape,
+                        logoShape: selected
+                          ? "none"
+                          : design.logoShape === "none"
+                            ? "circle"
+                            : design.logoShape,
                       })
                     }
                     className={cn(
-                      'flex aspect-square items-center justify-center rounded-xl border p-2 transition-all',
+                      "flex aspect-square items-center justify-center rounded-xl border p-2 transition-all",
                       selected
-                        ? 'border-primary bg-primary-soft shadow-soft'
-                        : 'border-border bg-surface hover:border-primary/40 hover:bg-surface-muted',
+                        ? "border-primary bg-primary-soft shadow-soft"
+                        : "border-border bg-surface hover:border-primary/40 hover:bg-surface-muted",
                     )}
                   >
                     <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
@@ -471,7 +565,9 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
               <Field label={c.backingShape}>
                 <Select
                   value={design.logoShape}
-                  onValueChange={(value) => onChange({ logoShape: value as QrDesign['logoShape'] })}
+                  onValueChange={(value) =>
+                    onChange({ logoShape: value as QrDesign["logoShape"] })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -494,7 +590,9 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
           <div className="space-y-3">
             {framesByGroup.map(([group, presets]) => (
               <div key={group} className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t(group)}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t(group)}
+                </p>
                 <div className="flex flex-wrap gap-2">
                   {presets.map((preset) => (
                     <button
@@ -503,17 +601,21 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
                       onClick={() =>
                         onChange({
                           frame: preset.id,
+                          // a new frame starts with its text in its own place
+                          ctaPosition: "bottom",
                           ctaText:
-                            preset.defaultCta && (!design.ctaText || design.ctaText === activeFrame.defaultCta)
+                            preset.defaultCta &&
+                            (!design.ctaText ||
+                              design.ctaText === activeFrame.defaultCta)
                               ? preset.defaultCta
                               : design.ctaText,
                         })
                       }
                       className={cn(
-                        'rounded-lg border px-2.5 py-1.5 text-[12px] transition-all',
+                        "rounded-lg border px-2.5 py-1.5 text-[12px] transition-all",
                         design.frame === preset.id
-                          ? 'border-primary bg-primary-soft font-medium text-primary-soft-foreground'
-                          : 'border-border bg-surface hover:border-primary/40 hover:bg-surface-muted',
+                          ? "border-primary bg-primary-soft font-medium text-primary-soft-foreground"
+                          : "border-border bg-surface hover:border-primary/40 hover:bg-surface-muted",
                       )}
                     >
                       {t(preset.label)}
@@ -524,38 +626,62 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
             ))}
           </div>
 
-          {design.frame !== 'none' ? (
+          {design.frame !== "none" ? (
             <div className="space-y-4 rounded-xl border border-border bg-surface-muted/50 p-3.5">
-              <Field label={c.callToAction} help={c.callToActionHelp}>
-                <Input
-                  value={design.ctaText ?? ''}
-                  onChange={(event) => onChange({ ctaText: event.target.value })}
-                  placeholder={activeFrame.defaultCta ?? 'SCAN ME'}
-                  maxLength={40}
-                />
-              </Field>
+              {activeFrame.label_ !== "none" ? (
+                <Field label={c.callToAction} help={c.callToActionHelp}>
+                  <Input
+                    value={design.ctaText ?? ""}
+                    onChange={(event) =>
+                      onChange({ ctaText: event.target.value })
+                    }
+                    placeholder={activeFrame.defaultCta ?? "SCAN ME"}
+                    maxLength={40}
+                  />
+                </Field>
+              ) : null}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <ColorInput label={c.frameColour} value={design.frameColor} onChange={(frameColor) => onChange({ frameColor })} />
                 <ColorInput
-                  label={c.textColour}
-                  value={design.frameTextColor}
-                  onChange={(frameTextColor) => onChange({ frameTextColor })}
+                  label={c.frameColour}
+                  value={design.frameColor}
+                  onChange={(frameColor) => onChange({ frameColor })}
                 />
+                {activeFrame.label_ !== "none" ? (
+                  <ColorInput
+                    label={c.textColour}
+                    value={design.frameTextColor}
+                    onChange={(frameTextColor) => onChange({ frameTextColor })}
+                  />
+                ) : null}
               </div>
-              <Field label={c.textPosition}>
-                <Select
-                  value={design.ctaPosition}
-                  onValueChange={(value) => onChange({ ctaPosition: value as QrDesign['ctaPosition'] })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="bottom">{c.below}</SelectItem>
-                    <SelectItem value="top">{c.above}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
+              {activeFrame.label_ !== "none" ? (
+                <Field label={c.textPosition}>
+                  <Select
+                    value={
+                      design.ctaPosition === "top" ||
+                      design.ctaPosition === "below"
+                        ? design.ctaPosition
+                        : activeFrame.label_ === "top" ||
+                            activeFrame.label_ === "top-pill"
+                          ? "top"
+                          : "below"
+                    }
+                    onValueChange={(value) =>
+                      onChange({
+                        ctaPosition: value as QrDesign["ctaPosition"],
+                      })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="below">{c.below}</SelectItem>
+                      <SelectItem value="top">{c.above}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              ) : null}
             </div>
           ) : null}
         </TabsContent>
@@ -571,13 +697,14 @@ export function DesignEditor({ design, onChange, uploadLogo, brandColors, classN
             help={c.quietZoneHelp}
           />
 
-          <Field
-            label={c.errorCorrection}
-            help={c.errorCorrectionHelp}
-          >
+          <Field label={c.errorCorrection} help={c.errorCorrectionHelp}>
             <Select
               value={design.errorCorrection}
-              onValueChange={(value) => onChange({ errorCorrection: value as QrDesign['errorCorrection'] })}
+              onValueChange={(value) =>
+                onChange({
+                  errorCorrection: value as QrDesign["errorCorrection"],
+                })
+              }
             >
               <SelectTrigger>
                 <SelectValue />

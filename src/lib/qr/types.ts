@@ -34,7 +34,8 @@ export type LogoShape = 'none' | 'circle' | 'square' | 'rounded' | 'ribbon';
 
 export type GradientType = 'linear' | 'radial';
 
-export type CtaPosition = 'bottom' | 'top';
+/** 'bottom' = the frame's own place (kept for saved designs), 'top' = above the code, 'below' = below it. */
+export type CtaPosition = 'bottom' | 'top' | 'below';
 
 export interface QrDesign {
   bodyShape: BodyShape;

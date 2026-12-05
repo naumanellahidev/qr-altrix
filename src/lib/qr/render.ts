@@ -3,6 +3,7 @@ import { getFramePreset, getLogoPreset, logoPresetDataUri } from './presets';
 import { DEFAULT_DESIGN, type QrDesign, type RenderOptions } from './types';
 import { cleanBrandingText } from './branding';
 import { effectiveErrorCorrection, logoPlate } from './scan-safe';
+import { contrastRatio } from './contrast';
 
 /**
  * QR ALTRIX SVG renderer.
@@ -248,10 +249,17 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
 
   const ctaRaw = (design.ctaText ?? '').trim() || (framed ? (frame.defaultCta ?? '') : '');
   const wantsLabel = framed && frame.label_ !== 'none' && ctaRaw.length > 0;
-  const labelBand = wantsLabel ? 7.2 : 0;
-  const labelOnTop =
-    frame.label_ === 'top' || frame.label_ === 'top-pill' || (frame.label_ === 'bubble' && design.ctaPosition === 'top');
-  const labelTop = wantsLabel ? (design.ctaPosition === 'top' || labelOnTop) : false;
+  const labelScale = frame.labelScale ?? 1;
+  const labelBand = wantsLabel ? 7.2 * labelScale : 0;
+  // Text position: 'top' = above, 'below' = below, 'bottom' (saved designs, the default) = the frame's own place.
+  const naturalTop = frame.label_ === 'top' || frame.label_ === 'top-pill';
+  const labelTop = wantsLabel
+    ? design.ctaPosition === 'top' ? true : design.ctaPosition === 'below' ? false : naturalTop
+    : false;
+  // Shadow box: a solid shadow offset to the bottom right; clean card: a soft one.
+  const shadowOff = framed && frame.decoration === 'offset' ? 1.4 : framed && frame.decoration === 'shadow' ? 0.9 : 0;
+  // A map pin's point hangs below the frame.
+  const pinDrop = framed && frame.decoration === 'pin' ? 4.5 : 0;
 
   const innerW = qrUnits + 2 * pad;
   const totalW = innerW + 2 * border;
@@ -375,26 +383,26 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
 
   // Frame + label ------------------------------------------------------------
   const chrome: string[] = [];
-  if (!design.transparentBg) {
+  const cardW = totalW - shadowOff;
+  const cardH = totalH - shadowOff;
+  if (shadowOff > 0) {
     chrome.push(
-      `<path d="${roundedSquare(0, 0, totalW, framed ? frame.radius : 0, { tl: true, tr: true, br: true, bl: true })}" fill="${bg}"/>`,
+      `<path d="${roundedSquareRect(shadowOff, shadowOff, cardW, cardH, framed ? frame.radius : 0)}" fill="${frameColor}" opacity="${frame.decoration === 'offset' ? 0.9 : 0.22}"/>`,
     );
-    if (labelBand > 0) {
-      // Extend the background to cover the label band area.
-      chrome.length = 0;
-      const r = framed ? frame.radius : 0;
+  }
+  if (!design.transparentBg) {
+    const r = framed ? frame.radius : 0;
+    chrome.push(`<path d="${roundedSquareRect(0, 0, cardW, cardH, r)}" fill="${bg}"/>`);
+    if (framed && frame.decoration === 'tint') {
+      // Split panel: the card is tinted with the frame colour, the code keeps a clean background.
       chrome.push(
-        `<path d="${roundedSquareRect(0, 0, totalW, totalH, r)}" fill="${bg}"/>`,
+        `<path d="${roundedSquareRect(0, 0, cardW, cardH, r)}" fill="${frameColor}" opacity="0.14"/>`,
+        `<path d="${roundedSquareRect(qrX - quiet, qrY - quiet, qrUnits, qrUnits, 1)}" fill="${bg}"/>`,
       );
     }
   }
 
   if (framed) {
-    if (frame.id === 'shadowbox') {
-      defs.push(
-        `<filter id="${idp}-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="${n(0.8)}" stdDeviation="${n(0.9)}" flood-color="${frameColor}" flood-opacity="0.28"/></filter>`,
-      );
-    }
     if (border > 0) {
       const r = frame.radius;
       const inset = border / 2;
@@ -403,7 +411,7 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
         chrome.push(cornerBrackets(inset, totalW - border, labelTop ? labelBand : 0, border, frameColor, innerW));
       } else {
         chrome.push(
-          `<path d="${roundedSquareRect(inset, inset, totalW - border, totalH - border, Math.max(0, r - inset))}" fill="none" stroke="${frameColor}" stroke-width="${n(border)}"${strokeDash}${frame.id === 'shadowbox' ? ` filter="url(#${idp}-shadow)"` : ''}/>`,
+          `<path d="${roundedSquareRect(inset, inset, cardW - border, cardH - border, Math.max(0, r - inset))}" fill="none" stroke="${frameColor}" stroke-width="${n(border)}"${strokeDash}/>`,
         );
       }
       if (frame.decoration === 'double') {
@@ -414,29 +422,64 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
       }
     }
 
-    if (frame.decoration === 'ticket') {
+    const bandEdge = labelTop ? border + labelBand : totalH - labelBand;
+    const deco = frame.decoration;
+    if (deco === 'ticket') {
+      const notchFill = design.transparentBg ? '#FFFFFF' : bg;
       chrome.push(
-        `<path d="${circlePath(0, totalH / 2, 1.3)}" fill="${design.transparentBg ? '#FFFFFF' : bg}" stroke="${frameColor}" stroke-width="${n(Math.max(border, 0.4))}"/>`,
-        `<path d="${circlePath(totalW, totalH / 2, 1.3)}" fill="${design.transparentBg ? '#FFFFFF' : bg}" stroke="${frameColor}" stroke-width="${n(Math.max(border, 0.4))}"/>`,
+        `<path d="${circlePath(0, bandEdge, 2.4)} ${circlePath(totalW, bandEdge, 2.4)}" fill="${notchFill}" stroke="${frameColor}" stroke-width="${n(Math.max(border, 0.4))}"/>`,
       );
     }
-    if (frame.decoration === 'scallop') {
+    if (deco === 'ticket' || deco === 'perforation') {
+      if (wantsLabel) {
+        chrome.push(
+          `<path d="M ${n(border + 2.6)} ${n(bandEdge + (deco === 'ticket' ? (labelTop ? 1.2 : -1.2) : 0))} H ${n(totalW - border - 2.6)}" stroke="${frameColor}" stroke-width="0.35" stroke-dasharray="1.1 0.9" fill="none"/>`,
+        );
+      }
+    }
+    if (deco === 'scallop') {
       chrome.push(scallopEdge(totalW, totalH, frameColor));
     }
-    if (frame.decoration === 'phone') {
+    if (deco === 'phone') {
+      // the notch at the top, the home bar at the bottom, both on the thick bezel
       chrome.push(
-        `<path d="${roundedSquareRect(totalW / 2 - 4, 0.9, 8, 1.5, 0.75)}" fill="${frameColor}" opacity="0.8"/>`,
+        `<path d="${roundedSquareRect(totalW / 2 - 6, 0, 12, border + 0.9, 0.9)}" fill="${frameColor}"/>`,
+        `<path d="${circlePath(totalW / 2 + 3.6, border * 0.55, 0.45)}" fill="${design.transparentBg ? '#FFFFFF' : bg}" opacity="0.5"/>`,
+        `<path d="${roundedSquareRect(totalW / 2 - 4.5, totalH - border / 2 - 0.3, 9, 0.6, 0.3)}" fill="${design.transparentBg ? '#FFFFFF' : bg}" opacity="0.85"/>`,
       );
     }
-    if (frame.decoration === 'pin') {
+    if (deco === 'pin') {
       chrome.push(
-        `<path d="M ${n(totalW / 2 - 2.2)} ${n(totalH)} L ${n(totalW / 2)} ${n(totalH + 2.6)} L ${n(totalW / 2 + 2.2)} ${n(totalH)} Z" fill="${frameColor}"/>`,
+        `<path d="M ${n(totalW / 2 - 3.4)} ${n(totalH - 0.6)} Q ${n(totalW / 2 - 1)} ${n(totalH + 1.5)} ${n(totalW / 2)} ${n(totalH + pinDrop)} Q ${n(totalW / 2 + 1)} ${n(totalH + 1.5)} ${n(totalW / 2 + 3.4)} ${n(totalH - 0.6)} Z" fill="${frameColor}"/>`,
       );
     }
-    if (frame.decoration === 'arrow') {
-      const ay = labelTop ? labelBand + 1.2 : totalH - labelBand - 1.2;
+    if (deco === 'arrow' && wantsLabel) {
+      const ay = labelTop ? border + labelBand : totalH - labelBand;
+      const dir = labelTop ? 1 : -1;
       chrome.push(
-        `<path d="M ${n(totalW / 2 - 2)} ${n(ay)} L ${n(totalW / 2)} ${n(ay + (labelTop ? -2 : 2))} L ${n(totalW / 2 + 2)} ${n(ay)} Z" fill="${frameColor}" opacity="0.9"/>`,
+        `<path d="M ${n(totalW / 2 - 3.2)} ${n(ay)} L ${n(totalW / 2)} ${n(ay + dir * 3)} L ${n(totalW / 2 + 3.2)} ${n(ay)} Z" fill="${frameColor}"/>`,
+      );
+    }
+    if (deco === 'topbar') {
+      const r = Math.max(0, frame.radius - border);
+      chrome.push(
+        labelTop
+          ? `<path d="${bottomBandPath(border, totalH - border - 1.8, totalW - border * 2, 1.8, r)}" fill="${frameColor}"/>`
+          : `<path d="${topBandPath(border, border, totalW - border * 2, 1.8, r)}" fill="${frameColor}"/>`,
+      );
+    }
+    if (deco === 'inner') {
+      const y0 = border + 0.9 + (labelTop ? labelBand : 0);
+      chrome.push(
+        `<path d="${roundedSquareRect(border + 0.9, y0, totalW - border * 2 - 1.8, innerW - 1.8, 0.4)}" fill="none" stroke="${frameColor}" stroke-width="0.3"/>`,
+      );
+    }
+    if (deco === 'foot') {
+      const r = Math.max(0, frame.radius - border);
+      chrome.push(
+        labelTop
+          ? `<path d="${bottomBandPath(border, totalH - border - 1.4, totalW - border * 2, 1.4, r)}" fill="${frameColor}"/>`
+          : `<path d="${topBandPath(border, border, totalW - border * 2, 1.4, r)}" fill="${frameColor}"/>`,
       );
     }
   }
@@ -445,8 +488,15 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
     const bandY = labelTop ? border : totalH - labelBand - border * 0;
     const bandH = labelBand;
     const solid = frame.solidLabel !== false;
-    const textY = (labelTop ? border + bandH / 2 : totalH - bandH / 2) + 1.25;
-    const fontSize = ctaRaw.length > 22 ? 2.9 : ctaRaw.length > 14 ? 3.3 : 3.8;
+    // a plain band sits inside a thick border (phone bezel), so its text keeps clear of it
+    const textY = (labelTop ? border + bandH / 2 : totalH - bandH / 2 - (solid ? 0 : border * 0.5)) + 1.25;
+    const fontSize = (ctaRaw.length > 22 ? 2.9 : ctaRaw.length > 14 ? 3.3 : 3.8) * Math.min(labelScale, 1.3);
+
+    // On a coloured band the text colour is used as chosen; on a plain band too, unless it would not show on the
+    // background (the default white text), then the frame colour.
+    const textFill = solid
+      ? frameTextColor
+      : contrastRatio(frameTextColor, design.transparentBg ? '#FFFFFF' : bg) >= 2.5 ? frameTextColor : frameColor;
 
     if (solid) {
       if (frame.label_ === 'bottom-pill' || frame.label_ === 'top-pill' || frame.label_ === 'bubble') {
@@ -466,7 +516,7 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
       } else if (frame.label_ === 'bottom-tag') {
         const pw = Math.min(totalW - 3, Math.max(16, ctaRaw.length * fontSize * 0.62 + 8));
         const px = (totalW - pw) / 2;
-        const py = totalH - bandH + 0.4;
+        const py = labelTop ? border + 0.8 : totalH - bandH + 0.4;
         const h = bandH - 1.6;
         chrome.push(
           `<path d="M ${n(px + 1.6)} ${n(py)} H ${n(px + pw)} V ${n(py + h)} H ${n(px + 1.6)} L ${n(px)} ${n(py + h / 2)} Z" fill="${frameColor}"/>`,
@@ -474,7 +524,9 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
       } else if (frame.label_ === 'ribbon') {
         const py = totalH - bandH;
         chrome.push(
-          `<path d="M 0 ${n(py)} H ${n(totalW)} V ${n(totalH - 1.4)} L ${n(totalW - 2)} ${n(totalH)} H 2 L 0 ${n(totalH - 1.4)} Z" fill="${frameColor}"/>`,
+          labelTop
+            ? `<path d="M 0 1.4 L 2 0 H ${n(totalW - 2)} L ${n(totalW)} 1.4 V ${n(bandH)} H 0 Z" fill="${frameColor}"/>`
+            : `<path d="M 0 ${n(py)} H ${n(totalW)} V ${n(totalH - 1.4)} L ${n(totalW - 2)} ${n(totalH)} H 2 L 0 ${n(totalH - 1.4)} Z" fill="${frameColor}"/>`,
         );
       } else {
         const r = frame.radius;
@@ -487,7 +539,7 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
     }
 
     chrome.push(
-      `<text x="${n(totalW / 2)}" y="${n(textY)}" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="${n(fontSize)}" font-weight="700" letter-spacing="${n(fontSize * 0.04)}" fill="${solid ? frameTextColor : frameColor}">${esc(ctaRaw)}</text>`,
+      `<text x="${n(totalW / 2)}" y="${n(textY)}" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="${n(fontSize)}" font-weight="700" letter-spacing="${n(fontSize * 0.04)}" fill="${textFill}">${esc(ctaRaw)}</text>`,
     );
   }
 
@@ -496,11 +548,11 @@ export function renderQr(data: string, partialDesign: Partial<QrDesign>, options
   // point — so it is always outside the quiet zone and cannot affect scanning. The
   // font shrinks to fit narrow codes; the band grows with it.
   const brandText = cleanBrandingText(options.branding);
-  let canvasH = totalH;
+  let canvasH = totalH + pinDrop;
   if (brandText) {
     // One extra module of air between the quiet zone and the text, so no scanner mistakes
     // the lettering for part of the symbol.
-    const below = (frame.decoration === 'pin' ? 2.6 : 0) + 1;
+    const below = pinDrop + 1;
     const fontSize = clamp((totalW * 0.9) / (brandText.length * 0.56), 1.15, 2.1);
     const band = fontSize * 2.2;
     const top = totalH + below;
@@ -606,16 +658,22 @@ function cornerBrackets(
 }
 
 function scallopEdge(w: number, h: number, color: string): string {
-  const r = 1.1;
-  const count = Math.max(6, Math.round(w / (r * 2)));
-  const step = w / count;
+  // Half-discs along all four edges, big enough to read as a scalloped card at print size.
+  const r = 1.5;
   const dots: string[] = [];
-  for (let i = 0; i < count; i += 1) {
-    const cx = step * i + step / 2;
-    dots.push(circlePath(cx, 0, r * 0.7));
-    dots.push(circlePath(cx, h, r * 0.7));
-  }
-  return `<path d="${dots.join(' ')}" fill="${color}" opacity="0.9"/>`;
+  const along = (len: number, at: (c: number) => [number, number]) => {
+    const count = Math.max(5, Math.round(len / (r * 2.6)));
+    const step = len / count;
+    for (let i = 0; i < count; i += 1) {
+      const [x, y] = at(step * i + step / 2);
+      dots.push(circlePath(x, y, r));
+    }
+  };
+  along(w, (c) => [c, 0]);
+  along(w, (c) => [c, h]);
+  along(h, (c) => [0, c]);
+  along(h, (c) => [w, c]);
+  return `<path d="${dots.join(' ')}" fill="${color}"/>`;
 }
 
 /** Convenience wrapper used across the app when only the markup is needed. */

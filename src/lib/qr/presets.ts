@@ -13,7 +13,11 @@ export interface FramePreset {
   /** Where the call-to-action label sits. */
   label_: 'none' | 'bottom' | 'top' | 'bottom-pill' | 'top-pill' | 'bottom-tag' | 'bubble' | 'ribbon';
   /** Decorative extras drawn by the renderer. */
-  decoration?: 'none' | 'corners' | 'double' | 'scallop' | 'dashed' | 'pin' | 'phone' | 'ticket' | 'arrow';
+  decoration?:
+    | 'none' | 'corners' | 'double' | 'scallop' | 'dashed' | 'pin' | 'phone' | 'ticket' | 'arrow'
+    | 'offset' | 'shadow' | 'tint' | 'topbar' | 'inner' | 'perforation' | 'foot';
+  /** Label band and text size against the standard band (1 = standard). */
+  labelScale?: number;
   /** Label band filled with the frame colour (false = transparent band, coloured text). */
   solidLabel?: boolean;
   defaultCta?: string;
@@ -31,35 +35,35 @@ export const FRAME_PRESETS: FramePreset[] = [
   { id: 'corners', label: 'Corner brackets', group: 'Minimal', radius: 2, border: 0.9, padding: 2, label_: 'none', decoration: 'corners' },
   { id: 'dashed', label: 'Dashed', group: 'Minimal', radius: 2, border: 0.6, padding: 2, label_: 'none', decoration: 'dashed' },
   { id: 'double-line', label: 'Double line', group: 'Minimal', radius: 2, border: 0.6, padding: 2.5, label_: 'none', decoration: 'double' },
-  { id: 'shadowbox', label: 'Shadow box', group: 'Minimal', radius: 3, border: 0, padding: 2.5, label_: 'none' },
+  { id: 'shadowbox', label: 'Shadow box', group: 'Minimal', radius: 3, border: 0.35, padding: 2.5, label_: 'none', decoration: 'offset' },
 
   { id: 'banner-bottom', label: 'Scan me banner', group: 'Banner', radius: 2, border: 0.8, padding: 2, label_: 'bottom', solidLabel: true, defaultCta: 'SCAN ME' },
   { id: 'banner-top', label: 'Banner on top', group: 'Banner', radius: 2, border: 0.8, padding: 2, label_: 'top', solidLabel: true, defaultCta: 'SCAN ME' },
-  { id: 'banner-wide', label: 'Wide banner', group: 'Banner', radius: 4, border: 0, padding: 3, label_: 'bottom', solidLabel: true, defaultCta: 'SCAN FOR MENU' },
+  { id: 'banner-wide', label: 'Wide banner', group: 'Banner', radius: 4, border: 0, padding: 3, label_: 'bottom', solidLabel: true, labelScale: 1.4, defaultCta: 'SCAN FOR MENU' },
   { id: 'banner-quiet', label: 'Quiet caption', group: 'Banner', radius: 2, border: 0.5, padding: 2, label_: 'bottom', solidLabel: false, defaultCta: 'Scan with your camera' },
   { id: 'pill-bottom', label: 'Pill label', group: 'Banner', radius: 3, border: 0.8, padding: 2.2, label_: 'bottom-pill', solidLabel: true, defaultCta: 'SCAN ME' },
   { id: 'pill-top', label: 'Pill label on top', group: 'Banner', radius: 3, border: 0.8, padding: 2.2, label_: 'top-pill', solidLabel: true, defaultCta: 'TAP OR SCAN' },
   { id: 'tag', label: 'Price tag', group: 'Banner', radius: 2, border: 0.8, padding: 2, label_: 'bottom-tag', solidLabel: true, defaultCta: 'VIEW OFFER' },
   { id: 'ribbon', label: 'Ribbon', group: 'Banner', radius: 2, border: 0, padding: 2.4, label_: 'ribbon', solidLabel: true, defaultCta: 'SCAN ME' },
 
-  { id: 'card', label: 'Clean card', group: 'Card', radius: 4, border: 0, padding: 3, label_: 'bottom', solidLabel: false, defaultCta: 'Scan to open' },
-  { id: 'card-accent', label: 'Accent card', group: 'Card', radius: 4, border: 1.2, padding: 3, label_: 'bottom', solidLabel: true, defaultCta: 'SCAN ME' },
+  { id: 'card', label: 'Clean card', group: 'Card', radius: 4, border: 0, padding: 3, label_: 'bottom', solidLabel: false, decoration: 'shadow', defaultCta: 'Scan to open' },
+  { id: 'card-accent', label: 'Accent card', group: 'Card', radius: 4, border: 0.6, padding: 3, label_: 'bottom', solidLabel: true, decoration: 'topbar', defaultCta: 'SCAN ME' },
   { id: 'card-header', label: 'Header card', group: 'Card', radius: 4, border: 0, padding: 3, label_: 'top', solidLabel: true, defaultCta: 'OUR MENU' },
   { id: 'rounded-card', label: 'Rounded card', group: 'Card', radius: 7, border: 0.8, padding: 3.2, label_: 'bottom-pill', solidLabel: true, defaultCta: 'SCAN ME' },
-  { id: 'business', label: 'Business plate', group: 'Card', radius: 1.5, border: 1.4, padding: 2.6, label_: 'bottom', solidLabel: true, defaultCta: 'CONTACT CARD' },
-  { id: 'split', label: 'Split panel', group: 'Card', radius: 3, border: 0, padding: 2.8, label_: 'bottom', solidLabel: true, defaultCta: 'SCAN FOR DETAILS' },
+  { id: 'business', label: 'Business plate', group: 'Card', radius: 0.6, border: 1.4, padding: 2.6, label_: 'bottom', solidLabel: true, decoration: 'inner', defaultCta: 'CONTACT CARD' },
+  { id: 'split', label: 'Split panel', group: 'Card', radius: 3, border: 0, padding: 2.8, label_: 'bottom', solidLabel: true, decoration: 'tint', labelScale: 1.25, defaultCta: 'SCAN FOR DETAILS' },
 
   { id: 'bubble', label: 'Speech bubble', group: 'Playful', radius: 4, border: 0.8, padding: 2.4, label_: 'bubble', solidLabel: true, defaultCta: 'SCAN ME!' },
   { id: 'bubble-top', label: 'Bubble above', group: 'Playful', radius: 4, border: 0.8, padding: 2.4, label_: 'top-pill', solidLabel: true, defaultCta: 'HELLO 👋' },
-  { id: 'pin', label: 'Map pin', group: 'Playful', radius: 5, border: 0.9, padding: 2.6, label_: 'bottom', solidLabel: true, decoration: 'pin', defaultCta: 'FIND US' },
-  { id: 'phone', label: 'Phone screen', group: 'Playful', radius: 6, border: 1.2, padding: 3, label_: 'bottom', solidLabel: false, decoration: 'phone', defaultCta: 'Scan with your phone' },
+  { id: 'pin', label: 'Map pin', group: 'Playful', radius: 7, border: 0.9, padding: 2.6, label_: 'bottom', solidLabel: true, decoration: 'pin', defaultCta: 'FIND US' },
+  { id: 'phone', label: 'Phone screen', group: 'Playful', radius: 6, border: 2, padding: 3, label_: 'bottom', solidLabel: false, decoration: 'phone', defaultCta: 'Scan with your phone' },
   { id: 'scallop', label: 'Scalloped', group: 'Playful', radius: 3, border: 0.7, padding: 2.6, label_: 'bottom', solidLabel: true, decoration: 'scallop', defaultCta: 'SCAN ME' },
   { id: 'arrow', label: 'Pointer', group: 'Playful', radius: 3, border: 0.8, padding: 2.4, label_: 'bottom', solidLabel: true, decoration: 'arrow', defaultCta: 'SCAN HERE' },
 
   { id: 'ticket', label: 'Event ticket', group: 'Print', radius: 2.5, border: 0.8, padding: 2.6, label_: 'bottom', solidLabel: true, decoration: 'ticket', defaultCta: 'ADMIT ONE' },
-  { id: 'table-tent', label: 'Table tent', group: 'Print', radius: 2, border: 1, padding: 3.4, label_: 'top', solidLabel: true, defaultCta: 'SCAN TO ORDER' },
-  { id: 'label-strip', label: 'Label strip', group: 'Print', radius: 1, border: 0.6, padding: 2, label_: 'bottom', solidLabel: false, defaultCta: 'SKU / SCAN' },
-  { id: 'poster', label: 'Poster block', group: 'Print', radius: 0, border: 1.6, padding: 3.6, label_: 'bottom', solidLabel: true, defaultCta: 'SCAN FOR MORE' },
+  { id: 'table-tent', label: 'Table tent', group: 'Print', radius: 2, border: 1, padding: 3.4, label_: 'top', solidLabel: true, decoration: 'foot', labelScale: 1.15, defaultCta: 'SCAN TO ORDER' },
+  { id: 'label-strip', label: 'Label strip', group: 'Print', radius: 1, border: 0.6, padding: 2, label_: 'bottom', solidLabel: false, decoration: 'perforation', defaultCta: 'SKU / SCAN' },
+  { id: 'poster', label: 'Poster block', group: 'Print', radius: 0, border: 1.6, padding: 3.6, label_: 'bottom', solidLabel: true, labelScale: 1.35, defaultCta: 'SCAN FOR MORE' },
 ];
 
 export function getFramePreset(id: string | null | undefined): FramePreset {

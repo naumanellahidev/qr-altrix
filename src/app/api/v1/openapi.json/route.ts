@@ -88,7 +88,7 @@ export async function GET() {
             frameColor: { type: 'string' },
             frameTextColor: { type: 'string' },
             ctaText: { type: 'string', nullable: true, maxLength: 40 },
-            ctaPosition: { type: 'string', enum: ['bottom', 'top'] },
+            ctaPosition: { type: 'string', enum: ['bottom', 'top', 'below'] },
           },
         },
         SmartRule: {

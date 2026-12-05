@@ -82,7 +82,7 @@ export const designSchema = z.object({
   frameColor: hexColor.default('#4F46E5'),
   frameTextColor: hexColor.default('#FFFFFF'),
   ctaText: z.string().max(40).nullable().optional(),
-  ctaPosition: z.enum(['bottom', 'top']).default('bottom'),
+  ctaPosition: z.enum(['bottom', 'top', 'below']).default('bottom'),
 });
 
 export type DesignInput = z.infer<typeof designSchema>;
