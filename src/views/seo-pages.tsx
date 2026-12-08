@@ -15,6 +15,7 @@ import { Breadcrumbs, FaqSection, MarketingShell } from '@/views/marketing-shell
 import { GeneratorSection } from '@/views/generator-section';
 import { PageIntro, TypeLinkCard } from '@/views/content-pages';
 import { seoGate } from '@/lib/seo/gate';
+import { isSeoDocIndexable } from '@/lib/seo/thin-pages';
 
 // ------------------------------------------------------------------ rich text
 
@@ -103,7 +104,14 @@ function DocLink({ doc }: { doc: SeoDoc & { kind: SeoKind } }) {
 export async function seoDocMeta(kind: SeoKind, slug: string): Promise<Metadata> {
   const doc = findSeoDoc(kind, slug, await seoGate());
   if (!doc) return {};
-  return { ...pageMeta({ path: seoPath(kind, slug), title: doc.title, description: doc.description }), openGraph: { type: 'article', siteName: 'QR ALTRIX', url: seoPath(kind, slug), title: `${doc.title} · QR ALTRIX`, description: doc.description, locale: 'en_US' } };
+  // Low-value templated pages stay live and linked but drop out of the index. No-op
+  // while PRUNE_THIN_PAGES is off. See lib/seo/thin-pages.ts.
+  const indexable = isSeoDocIndexable(kind, slug);
+  return {
+    ...pageMeta({ path: seoPath(kind, slug), title: doc.title, description: doc.description }),
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
+    openGraph: { type: 'article', siteName: 'QR ALTRIX', url: seoPath(kind, slug), title: `${doc.title} · QR ALTRIX`, description: doc.description, locale: 'en_US' },
+  };
 }
 
 export async function SeoDocPage({ kind, slug }: { kind: SeoKind; slug: string }) {

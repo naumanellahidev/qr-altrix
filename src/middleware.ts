@@ -10,6 +10,31 @@ import { LOCALE_HEADER, splitLocale } from '@/i18n/locales';
  * runs on the edge runtime with no database access.
  */
 
+/**
+ * URLs a human reviewer (and plenty of visitors) types by habit, but that we never
+ * published. Every one of these returned 404 before this map existed — on an AdSense
+ * review that reads as a site with no privacy policy, terms or contact page, which is a
+ * rejection reason on its own.
+ *
+ * These run ONLY on the platform host. On a customer's custom domain a single path
+ * segment is a short-link slug, so a global redirect for `/privacy` would hijack a
+ * customer's code called "privacy". That is why this lives in middleware behind the
+ * isPlatformHost check and not in next.config.mjs redirects(), which cannot tell the
+ * two kinds of host apart.
+ */
+const LEGACY_PATHS: Record<string, string> = {
+  '/privacy': '/legal/privacy',
+  '/privacy-policy': '/legal/privacy',
+  '/terms': '/legal/terms',
+  '/terms-of-service': '/legal/terms',
+  '/terms-and-conditions': '/legal/terms',
+  '/cookies': '/legal/privacy#cookies',
+  '/cookie-policy': '/legal/privacy#cookies',
+  '/contact-us': '/contact',
+  '/faqs': '/faq',
+  '/help': '/support',
+};
+
 const PLATFORM_PREFIXES = [
   'api', 'dashboard', 'admin', 'login', 'signup', 'logout', 'q', 'r', 'l', 'p', 'inactive',
   'verify-email', 'reset-password', 'forgot-password', 'invite', 'legal', 'developers',
@@ -37,6 +62,15 @@ export function middleware(request: NextRequest) {
     !host || host === appHost || host === shortHost || host === 'localhost' || host.endsWith('.localhost');
 
   if (isPlatformHost) {
+    // Permanent redirects for the well-known URLs we do not publish under those names.
+    const normalised = request.nextUrl.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+    const legacy = LEGACY_PATHS[normalised];
+    if (legacy) {
+      const target = new URL(legacy, request.url);
+      target.search = request.nextUrl.search;
+      return NextResponse.redirect(target, 301);
+    }
+
     // Tell the root layout which language this page is in, for <html lang dir>.
     const headers = new Headers(request.headers);
     headers.set(LOCALE_HEADER, splitLocale(request.nextUrl.pathname).locale);

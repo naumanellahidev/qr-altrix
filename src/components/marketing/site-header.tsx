@@ -64,7 +64,7 @@ export function SiteHeader({
     { href: `${prefix}/qr-code-generator`, label: nav.types },
     { href: `${prefix}/use-cases`, label: nav.useCases },
     { href: `${prefix}/guides`, label: nav.guides },
-    { href: `${home}#faq`, label: nav.faq },
+    { href: '/faq', label: nav.faq },
     ...(showApi ? [{ href: '/developers', label: nav.api }] : []),
   ];
   const current = languages.find((language) => language.current);

@@ -41,7 +41,7 @@ export async function SiteFooter({ locale = DEFAULT_LOCALE, path = '/' }: { loca
         { href: '/answers', label: 'QR code answers' },
         { href: '/qr-code-for', label: 'QR code ideas' },
         { href: lp('/best-free-qr-code-generator'), label: f.compare },
-        { href: `${lp('/')}#faq`, label: ui.nav.faq },
+        { href: '/faq', label: ui.nav.faq },
         ...(developerApiEnabled ? [{ href: '/developers', label: f.developers }] : []),
         { href: '/support', label: f.support },
       ],
@@ -50,6 +50,7 @@ export async function SiteFooter({ locale = DEFAULT_LOCALE, path = '/' }: { loca
       title: f.trust,
       links: [
         { href: '/about', label: 'About' },
+        { href: '/contact', label: 'Contact' },
         { href: '/legal/terms', label: f.terms },
         { href: '/legal/privacy', label: f.privacy },
         { href: '/legal/durability', label: 'How long codes last' },
